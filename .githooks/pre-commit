@@ -1,0 +1,3 @@
+#!/bin/sh
+# Block the commit if any test fails (mock pins, no hardware needed).
+GPIOZERO_PIN_FACTORY=mock exec uv run --with pytest pytest -q
