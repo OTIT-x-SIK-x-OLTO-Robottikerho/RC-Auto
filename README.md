@@ -61,6 +61,24 @@ GPIOZERO_PIN_FACTORY=mock GPIOZERO_MOCK_PIN_CLASS=mockpwmpin uv run python -m lo
 DFRobot DRI0041 driver + FIT0186 12 V motor. Wiring guide comes later; pin numbers are in
 `parts/motor/actuator.py`. Never connect the motor's encoder wires (5 V) straight to the Pi.
 
+## 6. How we work
+
+Every requirement from the group document goes through these steps:
+
+1. **Plan** – The lead adds a sub-issue for the requirement under the module's parent issue.
+   If it needs another one done first, mark it "blocked by".
+2. **Claim** – Pick an open, unblocked sub-issue, assign yourself and press "Create a branch".
+3. **Spec + tasks** – `openspec new change <name>` creates the change folder.
+   `openspec instructions <proposal|specs|tasks> --change <name>` shows what to write;
+   `openspec validate <name>` checks it.
+   Example: `openspec/changes/archive/2026-12-09-motor-keyboard-drive/`.
+4. **Tests + code** – Follow `tasks.md`: write the test first, then the code. Tick tasks when done.
+5. **Review** – Open a PR with `Closes #<issue>`. Tests run on GitHub; one teammate approves.
+   If `main` has moved on, press "Update branch".
+6. **Finish** – Do the hardware check on the Pi, run `openspec archive <name>`, then "Squash and merge".
+
+Never push straight to `main`.
+
 ## Project layout
 
 ```
