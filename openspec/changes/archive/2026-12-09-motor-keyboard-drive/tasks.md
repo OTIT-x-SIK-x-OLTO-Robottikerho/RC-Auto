@@ -21,4 +21,4 @@
 
 ## 4. On-car check
 
-- [ ] 4.1 On the Pi with wheels off the ground: hold `W`/`S` and confirm spin direction, ~1 s ramp to 80 %, stop on release, stop on `Q`, and stop when the SSH window is closed
+- [x] 4.1 On the Pi with wheels off the ground: hold `W`/`S` and confirm spin direction, ~1 s ramp to 80 %, stop on release, stop on `Q`, and stop when the SSH window is closed

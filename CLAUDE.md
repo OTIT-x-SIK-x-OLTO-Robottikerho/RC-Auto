@@ -9,9 +9,9 @@ hold `W` = forward, `S` = backward, `Q` = quit.
 
 Requirements live in OpenSpec. Read them before changing behaviour:
 
-- `openspec/changes/motor-keyboard-drive/specs/motor-drive/spec.md` - what the drive must do
-- `openspec/changes/motor-keyboard-drive/design.md` - why it is built this way
-- `openspec/specs/` - accepted specs (after a change is archived)
+- `openspec/specs/motor-drive/spec.md` - what the drive must do
+- `openspec/changes/archive/2026-12-09-motor-keyboard-drive/design.md` - why it is built this way
+- `openspec/changes/` - changes in progress
 
 ### Motor drive rules (from the spec)
 
