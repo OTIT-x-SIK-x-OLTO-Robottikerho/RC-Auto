@@ -16,7 +16,7 @@
 
 - [x] 3.1 Add the pure speed function (direction, held time -> value, 0..0.8 over 1 s) in `logic/`; verify 1.2 tests pass
 - [x] 3.2 Add the 50 Hz loop (raw-mode stdin, `W`/`S` hold, 0.6 s release timeout, ramp restart), taking key source and clock as inputs so tests can fake them; verify 1.3 drive/release tests pass
-- [x] 3.3 Add stop paths: `Q`, Ctrl+C, EOF, SIGHUP and errors all run `motor.close()` and restore the terminal; verify remaining 1.3 tests pass
+- [x] 3.3 Add stop paths: `Q`, Ctrl+C, EOF, SIGHUP, SIGTERM and errors all run `motor.close()` and restore the terminal; verify remaining 1.3 tests pass
 - [x] 3.4 Document how to run it (`uv run python -m ...` on the Pi over SSH, keys, wiring) in `logic/README.md`; verify the command runs as written with `GPIOZERO_PIN_FACTORY=mock` on the laptop
 
 ## 4. On-car check

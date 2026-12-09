@@ -47,10 +47,14 @@ The motor SHALL stop when no drive key has been received for 0.6 seconds.
 - **THEN** the motor stops
 
 ### Requirement: Safe exit
-The motor SHALL be stopped and the GPIO pins released whenever the program ends: on `Q`, on Ctrl+C, or on an unexpected error.
+The motor SHALL be stopped and the GPIO pins released whenever the program ends: on `Q`, on Ctrl+C (SIGINT), on SIGTERM, or on an unexpected error.
 
 #### Scenario: Quit key
 - **WHEN** the operator presses `Q`
+- **THEN** the motor stops and the program exits
+
+#### Scenario: Terminated
+- **WHEN** the program receives SIGTERM (e.g. `kill`, reboot or systemd stop) while driving
 - **THEN** the motor stops and the program exits
 
 #### Scenario: Crash

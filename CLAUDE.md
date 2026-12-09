@@ -18,20 +18,88 @@ Requirements live in OpenSpec. Read them before changing behaviour:
 - Hold `W` -> forward, hold `S` -> backward.
 - Speed ramps from 0 to 80 % over 1 s; switching direction restarts the ramp.
 - No key for 0.6 s -> motor stops (terminals never report key release).
-- `Q`, Ctrl+C, SSH drop (EOF / SIGHUP) and any error -> motor stopped and pins released.
+- `Q`, Ctrl+C, SSH drop (EOF / SIGHUP), SIGTERM and any error -> motor stopped and pins released.
 
 ## Code style
 
 The code is read by first-year university students. Write for them.
 
-- **Simple first.** Plain functions, `if`/`while`, standard library. No classes, decorators,
-  frameworks or clever one-liners unless they clearly make the code shorter *and* easier.
+- **Simple first.** Plain functions, `if`/`while`, standard library. Use a class when it is
+  useful (state that belongs together, a fake for tests). No decorators, frameworks or clever
+  one-liners unless they clearly make the code shorter *and* easier.
 - **Clear names.** `direction`, `held_time`, not `d`, `ht`.
-- **Short but good docs.** Every file starts with a one-line docstring saying what it does and how
-  to run it. Every function gets one line saying what it does. Comments explain *why*, not *what*.
+- **Explicit types.** Type hints on every function signature and every variable
+  (`direction: int = STOPPED`). Split tuple assignments so each name gets its own type.
+- **Docs.** Every file starts with a one-line docstring saying what it does and how to run it.
+  Functions and classes follow the templates in [Documentation](#documentation).
+  Comments explain *why*, not *what*.
 - **Small.** One module per car part in `parts/`, wiring and loops in `logic/`.
   No new dependency for a few lines of code.
-- **Safe.** Every program that drives a motor stops it in a `finally` block.
+
+## Documentation
+
+### Class
+```python
+class Name:
+    """<What it is, in one sentence>, <key property, e.g. ordering or constraints>.
+
+    <How it is used / main capabilities.>
+
+    Attributes:
+        <name> (<type>): <Meaning>.
+    """
+```
+
+### Function / method
+```python
+def name(param: Type) -> ReturnType:
+    """<One-line summary of what the function does.>
+
+    <Details: behaviour, edge cases (None, empty, duplicates), side effects.>
+
+    <Notes/warnings for callers, e.g. shared references, invariants to keep.>
+
+    Args:
+        <param>: <Meaning>. <Constraints, e.g. "Must not be None.">
+
+    Returns:
+        <What is returned, including the empty/None/not-found case.>
+
+    Raises:
+        <Exception>: <When it is raised.>
+    """
+```
+
+Rules:
+- Docstrings must be the first statement under `def`/`class` (triple quotes, never `#` comments)
+  so VS Code/Pylance shows them on hover.
+- First line = short summary ending with a period; blank line before details.
+- Always state None handling, empty-case behaviour and the return value on failure.
+- Use type hints in the signature; don't repeat types in `Args` unless they add information.
+- List every parameter under `Args`, and add `Returns` (unless the function returns None) and
+  `Raises` for each exception.
+- Trivial functions: summary line + `Returns` only.
+- Small helpers: a one-line docstring is enough.
+
+## Error handling
+
+- Raise exceptions on invalid input or failed setup (GPIO missing, out-of-range speed).
+  Fail loudly at startup.
+- Catch errors centrally in the main control loop, not in every function. On error: print it to
+  stderr and stop the motors. (Proper logging comes later.)
+- The car must never keep driving after a crash: wrap the main loop in `try/finally` and stop the
+  motors in `finally`. Also handle SIGINT (Ctrl+C), SIGTERM and SIGHUP (SSH drop).
+  ```python
+  try:
+      run()
+  finally:
+      motor.close()
+  ```
+- Don't use exceptions for normal events in the hot loop (e.g. no key pressed): return `""`/`None`
+  and handle it.
+- No bare `except:` or `except Exception: pass`. Catch specific errors (`OSError`, `ValueError`, ...)
+  and print the rest.
+- List every exception a function raises in its docstring `Raises:` section.
 
 ## Layout
 

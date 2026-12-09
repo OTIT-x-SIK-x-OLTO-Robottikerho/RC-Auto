@@ -32,7 +32,7 @@ A terminal never reports key release. Holding a key sends repeats (first after ~
 Loop at 50 Hz in `logic/`: read all pending keys (non-blocking `select` on stdin in raw/cbreak mode via `termios`/`tty`), then set `motor.value = direction * 0.8 * min(1, held_time / 1.0)`. `held_time` resets when the direction changes or after a stop. The speed calculation is a small pure function so it can be unit tested without a terminal or pins.
 
 ### Stop paths
-Main loop is wrapped in `try/finally` that calls `motor.close()` (stops motor, frees pins) and restores the terminal. `Q`, Ctrl+C (`KeyboardInterrupt`) and errors all pass through it. SSH drop: stdin returns EOF -> treated as quit; SIGHUP is turned into `SystemExit` so `finally` still runs.
+Main loop is wrapped in `try/finally` that calls `motor.close()` (stops motor, frees pins) and restores the terminal. `Q`, Ctrl+C (`KeyboardInterrupt`) and errors all pass through it. SSH drop: stdin returns EOF -> treated as quit; SIGHUP is turned into `SystemExit` so `finally` still runs. SIGTERM (`kill`, reboot, systemd stop) is handled the same way; without a handler Python would die without running `finally`.
 
 ### Testing
 Tests are written first, one per spec scenario, and must fail before the code exists. The loop takes its key source and clock as inputs so tests can fake them. gpiozero's mock pin factory (`GPIOZERO_PIN_FACTORY=mock`) lets the actuator and loop run on a laptop. Tests run with `uv run --with pytest pytest` - no new project dependency. They are kept as regression tests and run before each commit by a git pre-commit hook in `.githooks/pre-commit` (versioned; enabled once per clone with `git config core.hooksPath .githooks`); a failing test blocks the commit.
