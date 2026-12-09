@@ -117,17 +117,8 @@ Rules:
 - Tests use gpiozero mock pins (`conftest.py`), so they run on any laptop.
 - Run: `uv run pytest -q`. The pre-commit hook runs them and blocks a failing commit.
 
-## Hardware
+## Hardware facts for code
 
-DFRobot DRI0041 driver, FIT0186 12 V motor. Pin numbers in code are GPIO (BCM), not physical.
-
-| Pi physical pin | GPIO | Driver pin |
-|---|---|---|
-| 13 | 27 | IN1 |
-| 15 | 22 | IN2 |
-| 32 | 12 | ENA (PWM) |
-| 1 | 3.3 V | +5V (logic reference) |
-| 14 | GND | GND |
-
-Motor power wires -> OUT1 / OUT2. Battery -> 9-24V / PGND. Encoder wires unused (5 V - never
-connect straight to the Pi). Brake at least 0.1 s before reversing (datasheet).
+- DFRobot DRI0041 driver, FIT0186 12 V motor.
+- Pin numbers in code are GPIO (BCM), set only in `parts/motor/actuator.py`.
+- Encoder outputs are 5 V: reading them needs a level shifter (matters when encoder code comes).

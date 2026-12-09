@@ -25,4 +25,4 @@ The car has no working drive code after the reset (the old `parts/motor/actuator
 
 - Code: `parts/motor/` (actuator), `logic/` (drive loop + keyboard input).
 - Dependencies: none new; uses existing `gpiozero` (+ `lgpio` on the Pi).
-- Hardware: Pi GPIO 27 → DRI0041 IN1, GPIO 22 → IN2, GPIO 12 → PWM; common GND between Pi and driver.
+- Hardware: DFRobot DRI0041 driver + FIT0186 motor; pin numbers in `parts/motor/actuator.py`.

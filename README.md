@@ -56,21 +56,10 @@ Try it on a laptop without hardware:
 GPIOZERO_PIN_FACTORY=mock GPIOZERO_MOCK_PIN_CLASS=mockpwmpin uv run python -m logic.drive
 ```
 
-## 5. Wiring
+## 5. Hardware
 
-DFRobot DRI0041 driver + FIT0186 12 V motor.
-
-| Pi physical pin | Driver pin |
-|---|---|
-| 13 (GPIO 27) | IN1 |
-| 15 (GPIO 22) | IN2 |
-| 32 (GPIO 12) | ENA |
-| 1 (3.3 V) | +5V |
-| 14 (GND) | GND |
-
-- Motor's two thick wires -> `OUT1` / `OUT2`.
-- 12 V battery -> `9-24V` / `PGND`.
-- Leave the motor's four thin encoder wires unconnected.
+DFRobot DRI0041 driver + FIT0186 12 V motor. Wiring guide comes later; pin numbers are in
+`parts/motor/actuator.py`. Never connect the motor's encoder wires (5 V) straight to the Pi.
 
 ## Project layout
 
