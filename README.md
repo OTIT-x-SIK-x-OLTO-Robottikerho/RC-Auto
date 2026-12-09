@@ -1,6 +1,6 @@
 # RC-Auto
 
-Robottikerho RC car on a Raspberry Pi 5. Drive the motor from your laptop's keyboard over SSH.
+Robottikerho RC car
 
 ## 1. Install the tools
 
