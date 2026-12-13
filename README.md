@@ -1,6 +1,6 @@
 # RC-Auto
 
-Robottikerho RC car
+OTiT X SIK X OLTO Robotics club RC car
 
 ## 1. Install the tools
 
