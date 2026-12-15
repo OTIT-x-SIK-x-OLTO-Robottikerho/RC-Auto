@@ -1,0 +1,15 @@
+# Starts the drive program at boot, headless, for the controller plugged into the Pi.
+# Install and use: see README, "Start it at boot".
+[Unit]
+Description=RC-Auto drive (controller)
+
+[Service]
+WorkingDirectory=%h/RC-Auto
+Environment=SDL_VIDEODRIVER=dummy PYTHONUNBUFFERED=1
+ExecStart=%h/.local/bin/uv run python -m logic.drive
+# Restart after a crash (the car is stopped by then), but not after quitting with button 7.
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

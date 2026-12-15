@@ -83,6 +83,31 @@ SDL_VIDEODRIVER=dummy uv run python -m logic.drive
 messages can be ignored). Ctrl+C in the SSH terminal or controller button 7 quits. If the SSH
 connection drops, the car stops and the program exits.
 
+### Start it at boot
+
+Run once on the Pi (the code must be in `~/RC-Auto`):
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp ~/RC-Auto/rc-auto.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now rc-auto
+sudo loginctl enable-linger $USER   # start at boot without logging in
+```
+
+The car program now starts at every boot; plug in the controller (before or after) and drive.
+Release the stick and buttons once before it drives. Over SSH:
+
+| Command | What |
+|---|---|
+| `systemctl --user status rc-auto` | is it running |
+| `journalctl --user -u rc-auto -f` | its messages |
+| `systemctl --user restart rc-auto` | start again (e.g. after button 7 quit it) |
+| `systemctl --user stop rc-auto` | stop it (car stops) |
+| `systemctl --user disable rc-auto` | no more start at boot |
+
+Stop it before running `uv run python -m logic.drive` by hand: only one program can use the pins.
+
 ### Change the settings (no programming needed)
 
 All settings are in one file: `logic/config.py`. Open it in any text editor (VS Code, nano,
