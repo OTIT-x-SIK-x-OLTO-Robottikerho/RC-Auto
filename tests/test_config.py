@@ -37,3 +37,36 @@ def test_same_key_twice_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(config.keys, "left", "W")
     with pytest.raises(ValueError, match="'w'"):
         config.check_config()
+
+
+def test_default_controller_mapping() -> None:
+    """Left stick drives (axis 1, up = forward) and steers (axis 0); button 1 estop, 7 quit."""
+    assert config.controller_throttle_axis == 1
+    assert config.controller_throttle_up_is_negative
+    assert config.controller_steer_axis == 0
+    assert not config.controller_steer_right_is_negative
+    assert config.controller_threshold == 0.5
+    assert config.controller_buttons == {"estop": 1, "quit": 7}
+
+
+@pytest.mark.parametrize("value", [0, 1.2])
+def test_bad_threshold_is_refused(monkeypatch: pytest.MonkeyPatch, value: float) -> None:
+    """A stick threshold outside 0 < threshold < 1 stops the program with an error naming it."""
+    monkeypatch.setattr(config, "controller_threshold", value)
+    with pytest.raises(ValueError, match="controller_threshold"):
+        config.check_config()
+
+
+def test_same_button_twice_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two roles on one controller button stop the program with an error naming that button."""
+    monkeypatch.setitem(config.controller_buttons, "quit", 1)
+    with pytest.raises(ValueError, match="button 1"):
+        config.check_config()
+
+
+def test_no_input_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Switching off both keyboard and controller stops the program at start."""
+    monkeypatch.setattr(config, "use_keyboard", False)
+    monkeypatch.setattr(config, "use_controller", False)
+    with pytest.raises(ValueError, match="use_keyboard"):
+        config.check_config()

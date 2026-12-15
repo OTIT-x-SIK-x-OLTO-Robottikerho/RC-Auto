@@ -205,6 +205,17 @@ These values SHALL be settings and not hard-coded in the driving logic: maximum 
 - **WHEN** the maximum speed is set above 100 %, or the ramp time or watchdog time is 0 or negative
 - **THEN** the program refuses to start with an error naming that value
 
+### Requirement: One settings file
+Every setting (keys, speeds, timings, inversion flags, controller mapping) SHALL live in one settings file, `logic/config.py`, and nowhere else. GPIO pin numbers are wiring, not settings, and stay in `parts/motor/pins.py`. Each setting SHALL be one line with a comment saying what it does, so a team member can change a value without reading the logic. The settings SHALL be checked when the program starts; a new value takes effect at the next start.
+
+#### Scenario: Change a setting
+- **WHEN** an operator changes `max_speed` in `logic/config.py` and restarts the program
+- **THEN** the car uses the new value and no other file needed editing
+
+#### Scenario: Broken setting
+- **WHEN** a value in the settings file is invalid
+- **THEN** the program refuses to start and names the setting to fix
+
 ### Requirement: Bench and floor acceptance
 Each key combination SHALL be verified on the real car, first on the bench with the wheels lifted and then on the floor.
 

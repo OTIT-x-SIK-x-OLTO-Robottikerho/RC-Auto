@@ -36,6 +36,10 @@ A role SHALL count as held when it is held on the keyboard or on the controller.
 - **WHEN** the operator holds the forward key and pushes the stick left
 - **THEN** the car curves left as if the forward and left keys were held
 
+#### Scenario: Window loses focus while the controller drives
+- **WHEN** the input window loses focus while the stick is pushed
+- **THEN** the controller keeps driving, and releasing the stick or pressing the emergency-stop button stops the car as usual (focus loss only releases the keyboard keys)
+
 #### Scenario: No controller
 - **WHEN** the program starts without a controller connected
 - **THEN** it prints that no controller was found and the keyboard drives the car
@@ -67,7 +71,7 @@ After the controller reconnects, its inputs SHALL be ignored until all of them h
 - **THEN** the car drives forward with a new ramp
 
 ### Requirement: Configurable controller mapping
-The stick axes for throttle and steering, the axis directions, the emergency-stop and quit buttons, and the stick threshold SHALL be settings, not fixed in the logic. Defaults: left stick (axis 1 throttle with up = forward, axis 0 steering with right = right), emergency stop button 1, quit button 7, threshold 0.5. A threshold outside 0 < threshold < 1, or the same button for two roles, SHALL stop the program at start with an error naming the value.
+The stick axes for throttle and steering, the axis directions, the emergency-stop and quit buttons, and the stick threshold SHALL be settings in the settings file (`logic/config.py`), not fixed in the logic. Defaults: left stick (axis 1 throttle with up = forward, axis 0 steering with right = right), emergency stop button 1, quit button 7, threshold 0.5. A threshold outside 0 < threshold < 1, or the same button for two roles, SHALL stop the program at start with an error naming the value.
 
 #### Scenario: Default mapping
 - **WHEN** the settings are not changed
@@ -84,6 +88,25 @@ The stick axes for throttle and steering, the axis directions, the emergency-sto
 #### Scenario: Same button twice
 - **WHEN** the emergency-stop and quit buttons are set to the same button
 - **THEN** the program refuses to start with an error naming that button
+
+### Requirement: Input switches
+The settings file SHALL have one on/off switch per input, `use_keyboard` and `use_controller`, both on by default. An input that is switched off SHALL not drive the car. The keyboard emergency-stop and quit keys, and closing the window, SHALL work even with `use_keyboard` off, so the car can always be stopped. Both switches off SHALL stop the program at start with an error.
+
+#### Scenario: Controller only
+- **WHEN** `use_keyboard` is off and the operator holds the forward key
+- **THEN** the car does not move
+
+#### Scenario: Keyboard stop with keyboard off
+- **WHEN** `use_keyboard` is off, the controller drives forward and the operator presses the emergency-stop key
+- **THEN** both sides stop at once
+
+#### Scenario: Keyboard only
+- **WHEN** `use_controller` is off and the operator pushes the stick forward
+- **THEN** the car does not move
+
+#### Scenario: Both off
+- **WHEN** `use_keyboard` and `use_controller` are both off
+- **THEN** the program refuses to start with an error
 
 ### Requirement: Controller bench acceptance
 Controller driving SHALL be verified on the real car with the wheels lifted before floor use.

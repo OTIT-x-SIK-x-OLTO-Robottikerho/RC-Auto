@@ -23,8 +23,8 @@
 - Alternative: give the loop a second input argument. Rejected: more change for the same result.
 
 ### Connection check each tick
-Each call first handles `JOYDEVICEREMOVED` and `JOYDEVICEADDED` (the keyboard reader already pumps the events, so the controller reader reads them from the same event list). It then checks that a controller is open and that `joystick.get_attached()` is true. If no controller is connected, it returns an empty set. Its last values are never read.
-- Both the event and the attached check are used, because an event can be missed. The check is cheap.
+Each call first handles `JOYDEVICEREMOVED` and `JOYDEVICEADDED` (the keyboard reader already pumps the events, so the controller reader reads them from the same event list). It then checks that a controller is open and that `pygame.joystick.get_count()` is above 0 (pygame-ce has no `Joystick.get_attached()`). If no controller is connected, it returns an empty set. Its last values are never read.
+- Both the event and the count check are used, because an event can be missed. The check is cheap.
 
 ### One-shot messages and reconnect latch
 A small `Controller` class holds: the `pygame` joystick (or `None`), `connected: bool` and `armed: bool`.
@@ -35,17 +35,18 @@ A small `Controller` class holds: the `pygame` joystick (or `None`), `connected:
 ### Settings
 These go in `logic/config.py`:
 - `controller_throttle_axis = 1` and `controller_throttle_up_is_negative = True` (pygame reports stick up as -1).
-- `controller_steer_axis = 0`.
+- `controller_steer_axis = 0` and `controller_steer_right_is_negative = False` (pygame reports stick right as +1; some controllers differ).
 - `controller_threshold = 0.5`.
 - `controller_buttons = {"estop": 1, "quit": 7}`.
+- `use_keyboard = True` and `use_controller = True`: switch an input off. With the keyboard off, its emergency-stop and quit keys still count, so the car can always be stopped from the Pi.
 
-`check_config()` adds a check that 0 < threshold < 1 and that no two roles share a button. Button numbers differ between controllers, so the bench test confirms the defaults.
+`check_config()` adds a check that 0 < threshold < 1 and that no two roles share a button, and refuses both input switches off. Button numbers differ between controllers, so the bench test confirms the defaults.
 
 ### Event sharing
 `pygame.event.get()` empties the queue, so only one place may call it. The keyboard reader is changed to return the events it read along with the keys (or the loop gets the events once and passes them to both readers). The design picks the second option: `main` builds one input function that gets the events once and hands them to both readers. The pure functions take the events as an argument.
 
 ## Risks / Trade-offs
 
-- **The OS may report the disconnect late** (for example, a Bluetooth timeout of a few seconds), so the attached check stays true until then. Mitigation: the bench test measures the delay. The emergency-stop button and the keyboard still work. If the delay is too long, add a "no input change for N s while moving" timeout later.
+- **The OS may report the disconnect late** (for example, a Bluetooth timeout of a few seconds), so the controller count stays above 0 until then. Mitigation: the bench test measures the delay. The emergency-stop button and the keyboard still work. If the delay is too long, add a "no input change for N s while moving" timeout later.
 - **Joystick needs its own subsystem:** pygame needs `pygame.joystick.init()` (it is not started by `display.init()` alone). `open_window()` will call it.
 - **Default button numbers may not match the team's controller.** Mitigation: they are settings, and the bench test checks them.

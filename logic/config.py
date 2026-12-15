@@ -1,5 +1,9 @@
 """Drive settings: edit the values here to tune the car. Checked at start by logic/drive.py."""
 
+# Which inputs drive the car. Set one to False to drive with the other only.
+use_keyboard: bool = True
+use_controller: bool = True
+
 max_speed: float = 0.4       # top speed of a side, 0..1 of full power
 ramp_time: float = 1.0       # seconds from 0 to max_speed
 steer_gain: float = 0.5      # how hard the left/right keys turn, 0 = no steering
@@ -22,6 +26,14 @@ keys: dict[str, str] = {
     "quit": "q",
 }
 
+# Game controller. Numbers differ between controllers; check them on the bench.
+controller_throttle_axis: int = 1                # stick axis for forward/backward
+controller_throttle_up_is_negative: bool = True  # pygame reports stick up as -1
+controller_steer_axis: int = 0                   # stick axis for left/right
+controller_steer_right_is_negative: bool = False # set if this controller reports stick right as -1
+controller_threshold: float = 0.5                # how far (0..1) the stick must be pushed to count
+controller_buttons: dict[str, int] = {"estop": 1, "quit": 7}  # role -> button number
+
 
 def check_config() -> None:
     """Check the settings above and fail at start if one is invalid.
@@ -29,8 +41,11 @@ def check_config() -> None:
     Key names are compared without case, so "W" and "w" count as the same key.
 
     Raises:
-        ValueError: A value is out of range, or two roles use the same key; the message names it.
+        ValueError: Both inputs are switched off, a value is out of range, or two roles use the
+            same key or controller button; the message names it.
     """
+    if not use_keyboard and not use_controller:
+        raise ValueError("use_keyboard and use_controller are both False: nothing can drive")
     if not 0 <= max_speed <= 1:
         raise ValueError(f"max_speed must be 0..1, got {max_speed}")
     if ramp_time <= 0:
@@ -50,3 +65,10 @@ def check_config() -> None:
         if key.lower() in used_keys:
             raise ValueError(f"key {key.lower()!r} is used for two roles")
         used_keys.add(key.lower())
+    if not 0 < controller_threshold < 1:
+        raise ValueError(f"controller_threshold must be above 0 and below 1, got {controller_threshold}")
+    used_buttons: set[int] = set()
+    for button in controller_buttons.values():
+        if button in used_buttons:
+            raise ValueError(f"controller button {button} is used for two roles")
+        used_buttons.add(button)

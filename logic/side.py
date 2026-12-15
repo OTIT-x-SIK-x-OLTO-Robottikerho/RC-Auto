@@ -52,7 +52,11 @@ class Side:
             # The motor kept spinning since the last tick (or a stall), so the brake starts now at the earliest.
             self.spun_at = now
         target: float = value * config.max_speed
-        direction: int = FORWARD if target > 0 else BACKWARD if target < 0 else STOPPED
+        direction: int = STOPPED
+        if target > 0:
+            direction = FORWARD
+        elif target < 0:
+            direction = BACKWARD
         reversing: bool = direction != STOPPED and direction == -self.last_direction
         if direction == STOPPED or (reversing and now - self.spun_at < config.brake_time):
             self.speed = 0.0
