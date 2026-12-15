@@ -17,4 +17,4 @@
 
 ## 4. Hardware check
 
-- [ ] 4.1 Bench test with wheels lifted: every stick direction, both buttons, confirm the default axis/button numbers for the team's controller (update the settings if they differ), then unplug / switch off the controller while holding forward and record the stop delay and message in the PR
+- [ ] 4.1 Bench test with wheels lifted: every stick direction, both buttons, confirm the default axis/button numbers for the team's controller (update the settings if they differ), then click away from the window while the stick drives and check that releasing the stick and the emergency-stop button still stop the car, then unplug / switch off the controller while holding forward and record the stop delay and message in the PR

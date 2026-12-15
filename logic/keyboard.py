@@ -17,6 +17,9 @@ def open_window() -> ModuleType:
         pygame.error: No display (run it from a desktop session on the Pi).
     """
     os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+    # SDL drops controller input while the window is in the background, so the stick could stay
+    # pushed and the emergency-stop button would do nothing; this keeps the controller live.
+    os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
     import pygame  # imported here so tests and the rest of the code never need pygame or a display
 
     pygame.display.init()

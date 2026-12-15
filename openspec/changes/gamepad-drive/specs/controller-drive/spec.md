@@ -36,6 +36,10 @@ A role SHALL count as held when it is held on the keyboard or on the controller.
 - **WHEN** the operator holds the forward key and pushes the stick left
 - **THEN** the car curves left as if the forward and left keys were held
 
+#### Scenario: Window loses focus while the controller drives
+- **WHEN** the input window loses focus while the stick is pushed
+- **THEN** the controller keeps driving, and releasing the stick or pressing the emergency-stop button stops the car as usual (focus loss only releases the keyboard keys)
+
 #### Scenario: No controller
 - **WHEN** the program starts without a controller connected
 - **THEN** it prints that no controller was found and the keyboard drives the car
