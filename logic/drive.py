@@ -56,7 +56,7 @@ def stop_if_stalled(sides: list[Side], now: float) -> None:
     """
     for side in sides:
         if watchdog_expired(side.last_tick, now, config.watchdog_time):
-            side.stop()
+            side.stop(now)
 
 
 def watch(sides: list[Side]) -> None:
