@@ -17,3 +17,12 @@ def mock_pins() -> Iterator[MockFactory]:
     Device.pin_factory = MockFactory(pin_class=MockPWMPin)
     yield Device.pin_factory
     Device.pin_factory.reset()
+
+
+@pytest.fixture(autouse=True)
+def both_inputs_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Turn keyboard and controller on, so the user's settings in logic/config.py can't break tests."""
+    from logic import config
+
+    monkeypatch.setattr(config, "use_keyboard", True)
+    monkeypatch.setattr(config, "use_controller", True)

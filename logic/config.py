@@ -2,7 +2,7 @@
 
 # Which inputs drive the car. Set one to False to drive with the other only.
 use_keyboard: bool = True
-use_controller: bool = True
+use_controller: bool = False
 
 max_speed: float = 0.4       # top speed of a side, 0..1 of full power
 ramp_time: float = 1.0       # seconds from 0 to max_speed
