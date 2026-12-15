@@ -5,10 +5,13 @@ import threading
 import time
 from collections.abc import Callable
 from types import FrameType, ModuleType
+from typing import Any
 
 from gpiozero import GPIODeviceClosed
 
 from logic import config
+from logic.controller import Controller
+from logic.keyboard import read_keys
 from logic.side import Side
 
 
@@ -73,10 +76,36 @@ def watch(sides: list[Side]) -> None:
         return  # the program is ending and the motors are already stopped
 
 
+def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]) -> set[str] | None:
+    """Read this tick's events once and return the keys held on the keyboard or the controller.
+
+    pygame.event.get() empties the event queue, so it is called only here and both readers get
+    the same events.
+
+    Args:
+        pygame: The pygame module from open_window(), or a stand-in in tests.
+        controller: The game controller input (it may have no controller connected).
+        key_names: pygame key names to look at on the keyboard.
+
+    Returns:
+        Key names held on either source (controller roles as their key names), or None if the
+        window was closed.
+
+    Raises:
+        ValueError: A name in key_names is not a pygame key name.
+        pygame.error: A configured controller axis or button does not exist on the controller.
+    """
+    events: list[Any] = pygame.event.get()
+    keys: set[str] | None = read_keys(pygame, events, key_names)
+    if keys is None:
+        return None
+    return keys | controller.read(events)
+
+
 def run(
     left: Side,
     right: Side,
-    read_keys: Callable[[], set[str] | None],
+    read_held: Callable[[], set[str] | None],
     now: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> None:
@@ -91,17 +120,17 @@ def run(
     Args:
         left: Left side. Its motor is closed when this function returns.
         right: Right side. Its motor is closed when this function returns.
-        read_keys: Returns the held key names, or None if the window was closed.
+        read_held: Returns the held key names (keyboard and controller), or None if the window was closed.
         now: Returns the current time in seconds.
         sleep: Waits the given number of seconds.
 
     Raises:
-        Exception: Any error from read_keys, now or sleep is passed on after both sides stop.
+        Exception: Any error from read_held, now or sleep is passed on after both sides stop.
     """
     try:
         estop: bool = False
         while True:
-            held: set[str] | None = read_keys()
+            held: set[str] | None = read_held()
             if held is None or config.keys["quit"] in held:
                 return
             if config.keys["estop"] in held:
@@ -134,7 +163,7 @@ def main() -> None:
         ValueError: A setting in logic/config.py is invalid.
         pygame.error: No display to open the window on.
     """
-    from logic.keyboard import open_window, read_keys
+    from logic.keyboard import open_window
     from parts.motor.actuator import make_motor
 
     config.check_config()
@@ -144,10 +173,11 @@ def main() -> None:
     left: Side = Side(make_motor("left", config.left_inverted, config.pwm_frequency), start)
     right: Side = Side(make_motor("right", config.right_inverted, config.pwm_frequency), start)
     threading.Thread(target=watch, args=([left, right],), daemon=True).start()
+    controller: Controller = Controller(pygame)
     key_names: list[str] = list(config.keys.values())
-    print("Click the window, then hold W/A/S/D. Space = emergency stop, Q = quit")
+    print("Click the window, then hold W/A/S/D or use the controller. Space = emergency stop, Q = quit")
     try:
-        run(left, right, lambda: read_keys(pygame, key_names), time.monotonic, time.sleep)
+        run(left, right, lambda: read_inputs(pygame, controller, key_names), time.monotonic, time.sleep)
     except KeyboardInterrupt:
         pass
 

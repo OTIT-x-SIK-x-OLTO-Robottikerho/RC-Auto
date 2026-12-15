@@ -19,7 +19,10 @@ Needs a desktop session on the Pi (keyboard attached or remote desktop). From th
 Click the small window, then hold `W`/`S` = forward/backward, `A`/`D` = steer (alone: turn on
 the spot), `Space` = emergency stop (release all keys to re-arm), `Q`, closing the window or
 Ctrl+C = quit. Releasing the keys or leaving the window stops the car.
-Keys, speeds and timings are in `config.py`.
+A game controller works together with the keyboard: left stick = drive and steer, button 1 =
+emergency stop, button 7 = quit. If it disconnects, its inputs are cancelled within one loop and
+a message is printed; after a reconnect, release everything once to drive again.
+Keys, controller mapping, speeds and timings are in `config.py`.
 
 Try it on a laptop without hardware:
 

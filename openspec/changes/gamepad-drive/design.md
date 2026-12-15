@@ -23,8 +23,8 @@
 - Alternative: give the loop a second input argument. Rejected: more change for the same result.
 
 ### Connection check each tick
-Each call first handles `JOYDEVICEREMOVED` and `JOYDEVICEADDED` (the keyboard reader already pumps the events, so the controller reader reads them from the same event list). It then checks that a controller is open and that `joystick.get_attached()` is true. If no controller is connected, it returns an empty set. Its last values are never read.
-- Both the event and the attached check are used, because an event can be missed. The check is cheap.
+Each call first handles `JOYDEVICEREMOVED` and `JOYDEVICEADDED` (the keyboard reader already pumps the events, so the controller reader reads them from the same event list). It then checks that a controller is open and that `pygame.joystick.get_count()` is above 0 (pygame-ce has no `Joystick.get_attached()`). If no controller is connected, it returns an empty set. Its last values are never read.
+- Both the event and the count check are used, because an event can be missed. The check is cheap.
 
 ### One-shot messages and reconnect latch
 A small `Controller` class holds: the `pygame` joystick (or `None`), `connected: bool` and `armed: bool`.
@@ -46,6 +46,6 @@ These go in `logic/config.py`:
 
 ## Risks / Trade-offs
 
-- **The OS may report the disconnect late** (for example, a Bluetooth timeout of a few seconds), so the attached check stays true until then. Mitigation: the bench test measures the delay. The emergency-stop button and the keyboard still work. If the delay is too long, add a "no input change for N s while moving" timeout later.
+- **The OS may report the disconnect late** (for example, a Bluetooth timeout of a few seconds), so the controller count stays above 0 until then. Mitigation: the bench test measures the delay. The emergency-stop button and the keyboard still work. If the delay is too long, add a "no input change for N s while moving" timeout later.
 - **Joystick needs its own subsystem:** pygame needs `pygame.joystick.init()` (it is not started by `display.init()` alone). `open_window()` will call it.
 - **Default button numbers may not match the team's controller.** Mitigation: they are settings, and the bench test checks them.

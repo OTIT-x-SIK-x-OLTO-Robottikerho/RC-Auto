@@ -2,13 +2,14 @@
 import os
 from collections.abc import Sequence
 from types import ModuleType
+from typing import Any
 
 
 def open_window() -> ModuleType:
-    """Open the small window that takes the keyboard; it must have focus to drive.
+    """Open the small window that takes the keyboard (it must have focus to drive) and start the controller input.
 
     Returns:
-        The pygame module, ready for read_keys().
+        The pygame module, ready for read_keys() and Controller.
 
     Raises:
         pygame.error: No display (run it from a desktop session on the Pi).
@@ -17,19 +18,21 @@ def open_window() -> ModuleType:
     import pygame  # imported here so tests and the rest of the code never need pygame or a display
 
     pygame.display.init()
+    pygame.joystick.init()  # not started by display.init()
     pygame.display.set_mode((480, 80))
     pygame.display.set_caption("RC-Auto: hold W/A/S/D, Space = emergency stop, Q = quit")
     return pygame
 
 
-def read_keys(pygame: ModuleType, key_names: list[str]) -> set[str] | None:
+def read_keys(pygame: ModuleType, events: list[Any], key_names: list[str]) -> set[str] | None:
     """Return which of the given keys are held right now.
 
-    Handles the waiting window events first (this also refreshes the key state). Without keyboard
-    focus (window in the background, remote desktop dropped) every key counts as released.
+    Call pygame.event.get() first: it also refreshes the key state. Without keyboard focus
+    (window in the background, remote desktop dropped) every key counts as released.
 
     Args:
         pygame: The pygame module from open_window(), or a stand-in in tests.
+        events: This tick's pygame events; only the window-close event is used.
         key_names: pygame key names to look at, e.g. ["w", "space"]; other keys are ignored.
 
     Returns:
@@ -38,7 +41,7 @@ def read_keys(pygame: ModuleType, key_names: list[str]) -> set[str] | None:
     Raises:
         ValueError: A name in key_names is not a pygame key name.
     """
-    for event in pygame.event.get():
+    for event in events:
         if event.type == pygame.QUIT:
             return None
     if not pygame.key.get_focused():

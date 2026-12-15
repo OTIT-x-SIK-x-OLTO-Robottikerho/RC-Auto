@@ -1,13 +1,19 @@
 """Tests for the WASD drive loop with a fake clock. Run: uv run pytest -q tests/test_drive_loop.py"""
 import signal
 from collections.abc import Callable
+from types import SimpleNamespace
 
 import pytest
 
 from logic import config
-from logic.drive import exit_on_signal, run, stop_if_stalled, watchdog_expired
+from logic.controller import Controller
+from logic.drive import exit_on_signal, read_inputs, run, stop_if_stalled, watchdog_expired
 from logic.side import Side
 from parts.motor.actuator import make_motor
+from test_controller import FakeJoystick, unplug
+from test_controller import fake_pygame as controller_pygame
+from test_keyboard import KEY_NAMES
+from test_keyboard import fake_pygame as keyboard_pygame
 
 # A script says which keys are held at a given time (None = window closed).
 KeyScript = Callable[[float], set[str] | None]
@@ -186,3 +192,58 @@ def test_watchdog_stops_stalled_loop() -> None:
     fake.left.update(1, config.loop_period)
     stop_if_stalled([fake.left, fake.right], 0.6)
     assert fake.left.motor.value == 0
+
+
+def drive_with_controller(keys: KeyScript, stick: FakeJoystick | None,
+                          stick_axes: Callable[[float], dict[int, float]], unplug_at: float) -> FakeCar:
+    """Run the drive loop on keyboard and controller input together.
+
+    Args:
+        keys: Keys held on the keyboard at a given time (Q at the end quits).
+        stick: The controller, or None for no controller.
+        stick_axes: Stick axis positions at a given time.
+        unplug_at: Time the controller is unplugged.
+
+    Returns:
+        The fake with its (now closed) sides and history.
+    """
+    controller: Controller = Controller(controller_pygame(stick))
+
+    def script(time: float) -> set[str] | None:
+        """Move the stick, unplug it when due, and read both inputs as main() does."""
+        events: list[SimpleNamespace] = []
+        if stick is not None:
+            stick.axes = stick_axes(time)
+            if time >= unplug_at and stick.attached:
+                events = unplug(stick)
+        pygame: SimpleNamespace = keyboard_pygame(keys(time))
+        pygame.event = SimpleNamespace(get=lambda: events)
+        return read_inputs(pygame, controller, KEY_NAMES)
+
+    return drive(script)
+
+
+def stick_forward_left(time: float) -> dict[int, float]:
+    """Stick released for the first 0.1 s (to arm the controller), then forward and left."""
+    return {} if time < 0.1 else {1: -1.0, 0: -1.0}
+
+
+def test_controller_disconnect_stops_within_one_loop() -> None:
+    """Unplugging the controller while it drives stops both sides by the next loop."""
+    fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick_forward_left, 1)
+    assert fake.values_at(0.9)[1] > 0
+    assert fake.values_at(1 + 2 * config.loop_period) == (0, 0)
+    assert fake.values_at(2) == (0, 0)
+
+
+def test_keyboard_keeps_driving_during_disconnect() -> None:
+    """Key forward + stick left curves left; after unplugging, the key alone drives straight on."""
+    fake: FakeCar = drive_with_controller(steps((3, {"w"})), FakeJoystick(), stick_forward_left, 1.5)
+    assert fake.values_at(1.4) == pytest.approx((0.4 / 3, 0.4))
+    assert fake.values_at(2.9) == pytest.approx((0.4, 0.4))
+
+
+def test_keyboard_works_without_controller() -> None:
+    """With no controller the keyboard drives the car."""
+    fake: FakeCar = drive_with_controller(steps((3, {"w"})), None, stick_forward_left, 99)
+    assert fake.values_at(2) == pytest.approx((0.4, 0.4))

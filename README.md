@@ -54,6 +54,19 @@ Click the small window that opens; it must have focus to drive.
 | release / leave window | stops at once |
 | `Q` / close window / Ctrl+C | quit |
 
+A game controller works too, together with the keyboard:
+
+| Controller | Action |
+|---|---|
+| left stick up / down | forward / backward |
+| left stick left / right | steer (alone: turn on the spot) |
+| button 1 | emergency stop |
+| button 7 | quit |
+
+If the controller disconnects, its inputs are cancelled at once (the car stops unless a key
+drives it) and a message is printed. After it reconnects, release the stick and buttons once to
+drive again. Axis and button numbers differ between controllers; change them in `logic/config.py`.
+
 Keys, speeds and timings are in `logic/config.py`. **Test with the wheels off the ground first.**
 
 Try it on a laptop without hardware:
