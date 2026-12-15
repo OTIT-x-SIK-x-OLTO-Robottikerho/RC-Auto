@@ -90,11 +90,11 @@ def test_longer_brake_time(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_tap_forward_then_backward() -> None:
     """Brake time counts from the last forward spin, even with a short release in between."""
     side: Side = make_side()
-    hold(side, 1, 0, 0.2)         # last forward spin at 0.18
+    hold(side, 1, 0, 0.2)         # spins forward until it is braked at 0.2
     hold(side, 0, 0.2, 0.25)      # released for 0.05 s
-    hold(side, -1, 0.25, 0.3)     # 0.1 s after the last spin: still braked
+    hold(side, -1, 0.25, 0.3)     # 0.08 s after the brake: still braked
     assert side.motor.value == 0
-    hold(side, -1, 0.3, 0.4)      # 0.2 s after: ramping backward
+    hold(side, -1, 0.3, 0.4)      # 0.18 s after: ramping backward
     assert side.motor.value < 0
 
 
@@ -102,6 +102,34 @@ def test_stop_brakes_at_once() -> None:
     """stop() (used by the watchdog) brakes the side."""
     side: Side = make_side()
     hold(side, 1, 0, 1)
-    side.stop()
+    side.stop(1.0)
     assert side.motor.value == 0
     assert side.speed == 0
+
+
+def test_brake_counts_from_the_braking_tick(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The motor spins until the tick that brakes it, so the full brake time counts from there."""
+    monkeypatch.setattr(config, "brake_time", 0.1)
+    side: Side = make_side()
+    hold(side, 1, 0, 1)
+    side.update(1, 1.0)    # last forward command: the motor spins on until the next tick
+    side.update(-1, 1.02)  # braked here
+    side.update(-1, 1.11)  # 0.09 s of brake so far
+    assert side.motor.value == 0
+
+
+def test_reverse_after_short_stall_still_brakes() -> None:
+    """A loop stall shorter than the watchdog left the motor spinning, so reversing still brakes."""
+    side: Side = make_side()
+    last: float = hold(side, 1, 0, 1)
+    side.update(-1, last + 0.3)
+    assert side.motor.value == 0
+
+
+def test_reverse_after_watchdog_stop_still_brakes() -> None:
+    """The brake counts from the watchdog stop, not from the last loop tick."""
+    side: Side = make_side()
+    last: float = hold(side, 1, 0, 1)
+    side.stop(last + 0.5)
+    side.update(-1, last + 0.55)
+    assert side.motor.value == 0

@@ -65,9 +65,42 @@ A game controller works too, together with the keyboard:
 
 If the controller disconnects, its inputs are cancelled at once (the car stops unless a key
 drives it) and a message is printed. After it reconnects, release the stick and buttons once to
-drive again. Axis and button numbers differ between controllers; change them in `logic/config.py`.
+drive again.
 
-Keys, speeds and timings are in `logic/config.py`. **Test with the wheels off the ground first.**
+**Test with the wheels off the ground first.**
+
+### Change the settings (no programming needed)
+
+All settings are in one file: `logic/config.py`. Open it in any text editor (VS Code, nano,
+Mousepad). Each setting is one line, `name: type = value  # what it does`. Change only the
+**value** after `=`, save the file and start the car again; the new value is used from the next
+start.
+
+- `True` / `False` switch something on or off (capital first letter).
+- Numbers use a dot: `0.4`, not `0,4`.
+- Key names are in quotes, lower case: `"w"`, `"space"`, `"up"`.
+- Leave the name, the `:` part and the `#` comment as they are.
+
+| Setting | What it does | Default |
+|---|---|---|
+| `use_keyboard` | `False` = keyboard does not drive (Space and `Q` still stop and quit) | `True` |
+| `use_controller` | `False` = game controller does not drive | `True` |
+| `max_speed` | top speed, `0` to `1` (1 = full power) | `0.4` |
+| `ramp_time` | seconds to speed up from 0 to top speed | `1.0` |
+| `steer_gain` | how hard the car turns, `0` = no steering | `0.5` |
+| `brake_time` | seconds the motor brakes before it reverses (at least `0.1`) | `0.15` |
+| `left_inverted` / `right_inverted` | `True` if that side spins backward on forward | `False` |
+| `keys` | which key does what | W/S/A/D, Space, Q |
+| `controller_throttle_axis` / `controller_steer_axis` | stick numbers for drive / steer | `1` / `0` |
+| `controller_threshold` | how far the stick must be pushed, between `0` and `1` | `0.5` |
+| `controller_buttons` | button numbers for emergency stop and quit | `1`, `7` |
+
+The other settings (`watchdog_time`, `loop_period`, `pwm_frequency`) are safety and timing
+values; leave them unless a programmer asks you to change them.
+
+The program checks every value when it starts. If one is wrong (for example `max_speed = 1.5`
+or the same key twice), it does not start and prints which setting to fix. If you break the
+file, get the original back with `git checkout logic/config.py`.
 
 Try it on a laptop without hardware:
 

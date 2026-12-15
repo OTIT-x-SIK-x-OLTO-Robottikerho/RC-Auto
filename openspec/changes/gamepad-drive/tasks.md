@@ -3,6 +3,7 @@
 ## 1. Settings
 
 - [x] 1.1 Add controller settings (throttle/steer axes, up-is-negative flag, threshold, estop/quit buttons) to `logic/config.py` and extend `check_config()`; write tests first (defaults valid, threshold 0 and 1.2 refused, same button twice refused) and verify `uv run pytest -q` passes
+- [x] 1.2 Add `use_keyboard` / `use_controller` switches; with the keyboard off keep only its emergency-stop and quit keys; refuse both off in `check_config()`; tests first (keyboard off ignores forward key but stops on the estop key, controller off ignores the stick, both off refused)
 
 ## 2. Controller input
 

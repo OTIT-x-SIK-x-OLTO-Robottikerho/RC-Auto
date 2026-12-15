@@ -1,5 +1,9 @@
 """Drive settings: edit the values here to tune the car. Checked at start by logic/drive.py."""
 
+# Which inputs drive the car. Set one to False to drive with the other only.
+use_keyboard: bool = True
+use_controller: bool = True
+
 max_speed: float = 0.4       # top speed of a side, 0..1 of full power
 ramp_time: float = 1.0       # seconds from 0 to max_speed
 steer_gain: float = 0.5      # how hard the left/right keys turn, 0 = no steering
@@ -36,9 +40,11 @@ def check_config() -> None:
     Key names are compared without case, so "W" and "w" count as the same key.
 
     Raises:
-        ValueError: A value is out of range, or two roles use the same key or controller button;
-            the message names it.
+        ValueError: Both inputs are switched off, a value is out of range, or two roles use the
+            same key or controller button; the message names it.
     """
+    if not use_keyboard and not use_controller:
+        raise ValueError("use_keyboard and use_controller are both False: nothing can drive")
     if not 0 <= max_speed <= 1:
         raise ValueError(f"max_speed must be 0..1, got {max_speed}")
     if ramp_time <= 0:

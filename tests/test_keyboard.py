@@ -2,7 +2,10 @@
 from collections import defaultdict
 from types import SimpleNamespace
 
-from logic.keyboard import read_keys
+import pytest
+
+from logic import config
+from logic.keyboard import key_help, read_keys
 
 QUIT_EVENT: int = 256
 KEY_NAMES: list[str] = ["w", "s", "a", "d", "space", "q"]
@@ -47,3 +50,11 @@ def test_focus_lost_releases_all() -> None:
 def test_window_closed_quits() -> None:
     """Closing the window gives None, which ends the drive loop."""
     assert read_keys(fake_pygame({"w"}), [SimpleNamespace(type=QUIT_EVENT)], KEY_NAMES) is None
+
+
+def test_key_help_follows_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The help text names the keys set in config, not fixed letters."""
+    monkeypatch.setattr(config, "keys", {
+        "forward": "up", "backward": "down", "left": "left", "right": "right", "estop": "x", "quit": "escape",
+    })
+    assert key_help() == "hold UP/LEFT/DOWN/RIGHT, X = emergency stop, ESCAPE = quit"

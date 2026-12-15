@@ -4,6 +4,8 @@ from collections.abc import Sequence
 from types import ModuleType
 from typing import Any
 
+from logic import config
+
 
 def open_window() -> ModuleType:
     """Open the small window that takes the keyboard (it must have focus to drive) and start the controller input.
@@ -20,8 +22,15 @@ def open_window() -> ModuleType:
     pygame.display.init()
     pygame.joystick.init()  # not started by display.init()
     pygame.display.set_mode((480, 80))
-    pygame.display.set_caption("RC-Auto: hold W/A/S/D, Space = emergency stop, Q = quit")
+    pygame.display.set_caption(f"RC-Auto: {key_help()}")
     return pygame
+
+
+def key_help() -> str:
+    """Return the drive keys from config.keys as a short help text, e.g. "hold W/A/S/D, ..."."""
+    keys: dict[str, str] = {role: name.upper() for role, name in config.keys.items()}
+    drive_keys: str = f"{keys['forward']}/{keys['left']}/{keys['backward']}/{keys['right']}"
+    return f"hold {drive_keys}, {keys['estop']} = emergency stop, {keys['quit']} = quit"
 
 
 def read_keys(pygame: ModuleType, events: list[Any], key_names: list[str]) -> set[str] | None:

@@ -38,8 +38,9 @@ These go in `logic/config.py`:
 - `controller_steer_axis = 0`.
 - `controller_threshold = 0.5`.
 - `controller_buttons = {"estop": 1, "quit": 7}`.
+- `use_keyboard = True` and `use_controller = True`: switch an input off. With the keyboard off, its emergency-stop and quit keys still count, so the car can always be stopped from the Pi.
 
-`check_config()` adds a check that 0 < threshold < 1 and that no two roles share a button. Button numbers differ between controllers, so the bench test confirms the defaults.
+`check_config()` adds a check that 0 < threshold < 1 and that no two roles share a button, and refuses both input switches off. Button numbers differ between controllers, so the bench test confirms the defaults.
 
 ### Event sharing
 `pygame.event.get()` empties the queue, so only one place may call it. The keyboard reader is changed to return the events it read along with the keys (or the loop gets the events once and passes them to both readers). The design picks the second option: `main` builds one input function that gets the events once and hands them to both readers. The pure functions take the events as an argument.

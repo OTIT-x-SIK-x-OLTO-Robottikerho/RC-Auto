@@ -19,7 +19,8 @@ class Side:
         speed (float): Current motor value, -max_speed..max_speed; negative = backward.
         last_direction (int): FORWARD or BACKWARD as last spun (kept after stopping), or STOPPED
             if it never spun.
-        spun_at (float): Last time the side spun in last_direction.
+        spun_at (float): Last time the motor was still spinning in last_direction; the brake
+            time counts from here.
         last_tick (float): Time of the last update(); read by the watchdog.
     """
 
@@ -35,15 +36,21 @@ class Side:
         """Move the motor one loop step toward value * max_speed.
 
         Value 0 brakes at once. A value with the opposite sign of the last spin keeps the side
-        braked until brake_time has passed since it last spun, then it ramps up from 0.
+        braked until brake_time has passed since it was braked, then it ramps up from 0.
 
         Args:
             value: Mixed side value, -1..1; negative = backward.
             now: Current time in seconds, not before the last update.
+
+        Raises:
+            gpiozero.GPIODeviceClosed: The motor is already closed.
         """
         # After a stall, go on ramping from where it was instead of jumping to the target.
         elapsed: float = min(now - self.last_tick, config.loop_period)
         self.last_tick = now
+        if self.speed != 0:
+            # The motor kept spinning since the last tick (or a stall), so the brake starts now at the earliest.
+            self.spun_at = now
         target: float = value * config.max_speed
         direction: int = FORWARD if target > 0 else BACKWARD if target < 0 else STOPPED
         reversing: bool = direction != STOPPED and direction == -self.last_direction
@@ -54,14 +61,18 @@ class Side:
             step: float = config.max_speed / config.ramp_time * elapsed
             self.speed = direction * min(abs(target), current + step)
             self.last_direction = direction
-            self.spun_at = now
         self.motor.value = self.speed
 
-    def stop(self) -> None:
+    def stop(self, now: float) -> None:
         """Brake the side at once (IN1 = IN2 = 0); safe to call from the watchdog thread.
+
+        Args:
+            now: Current time in seconds; a spinning side's brake time counts from here.
 
         Raises:
             gpiozero.GPIODeviceClosed: The motor is already closed.
         """
+        if self.speed != 0:
+            self.spun_at = now
         self.speed = 0.0
         self.motor.stop()

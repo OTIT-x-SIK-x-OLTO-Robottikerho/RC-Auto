@@ -247,3 +247,26 @@ def test_keyboard_works_without_controller() -> None:
     """With no controller the keyboard drives the car."""
     fake: FakeCar = drive_with_controller(steps((3, {"w"})), None, stick_forward_left, 99)
     assert fake.values_at(2) == pytest.approx((0.4, 0.4))
+
+
+def test_keyboard_off_ignores_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With use_keyboard off, the W key does nothing and only the stick steers (Q still quits)."""
+    monkeypatch.setattr(config, "use_keyboard", False)
+    fake: FakeCar = drive_with_controller(steps((3, {"w"})), FakeJoystick(), stick_forward_left, 2)
+    assert fake.values_at(1.4) == pytest.approx((0.4 / 3, 0.4))
+    assert fake.values_at(2.5) == (0, 0)
+
+
+def test_controller_off_ignores_stick(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With use_controller off, the stick does nothing and only the keys drive."""
+    monkeypatch.setattr(config, "use_controller", False)
+    fake: FakeCar = drive_with_controller(steps((3, {"w"})), FakeJoystick(), stick_forward_left, 99)
+    assert fake.values_at(2) == pytest.approx((0.4, 0.4))
+
+
+def test_keyboard_off_still_stops_on_estop_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With use_keyboard off, the emergency-stop key still stops the car the controller drives."""
+    monkeypatch.setattr(config, "use_keyboard", False)
+    fake: FakeCar = drive_with_controller(steps((1, set()), (3, {"space"})), FakeJoystick(), stick_forward_left, 99)
+    assert fake.values_at(0.9) != (0, 0)
+    assert fake.values_at(1.1) == (0, 0)

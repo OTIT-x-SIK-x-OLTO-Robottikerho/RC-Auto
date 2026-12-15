@@ -61,3 +61,11 @@ def test_same_button_twice_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(config.controller_buttons, "quit", 1)
     with pytest.raises(ValueError, match="button 1"):
         config.check_config()
+
+
+def test_no_input_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Switching off both keyboard and controller stops the program at start."""
+    monkeypatch.setattr(config, "use_keyboard", False)
+    monkeypatch.setattr(config, "use_controller", False)
+    with pytest.raises(ValueError, match="use_keyboard"):
+        config.check_config()

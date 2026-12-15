@@ -11,7 +11,7 @@ from gpiozero import GPIODeviceClosed
 
 from logic import config
 from logic.controller import Controller
-from logic.keyboard import read_keys
+from logic.keyboard import key_help, read_keys
 from logic.side import Side
 
 
@@ -59,7 +59,7 @@ def stop_if_stalled(sides: list[Side], now: float) -> None:
     """
     for side in sides:
         if watchdog_expired(side.last_tick, now, config.watchdog_time):
-            side.stop()
+            side.stop(now)
 
 
 def watch(sides: list[Side]) -> None:
@@ -67,6 +67,9 @@ def watch(sides: list[Side]) -> None:
 
     Runs as a daemon thread, so it ends with the program. It also ends early if it tries to stop
     a motor that run() has already closed.
+
+    Args:
+        sides: The sides to stop when their loop tick gets too old.
     """
     try:
         while True:
@@ -78,6 +81,9 @@ def watch(sides: list[Side]) -> None:
 
 def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]) -> set[str] | None:
     """Read this tick's events once and return the keys held on the keyboard or the controller.
+
+    Only the inputs switched on in config (use_keyboard, use_controller) count, except the
+    keyboard emergency-stop and quit keys, which always count.
 
     pygame.event.get() empties the event queue, so it is called only here and both readers get
     the same events.
@@ -98,8 +104,14 @@ def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]
     events: list[Any] = pygame.event.get()
     keys: set[str] | None = read_keys(pygame, events, key_names)
     if keys is None:
-        return None
-    return keys | controller.read(events)
+        return None  # closing the window quits even with use_keyboard off
+    # The stop keys always count, so the car can be stopped from the Pi even with the keyboard off.
+    held: set[str] = keys & {config.keys["estop"], config.keys["quit"]}
+    if config.use_keyboard:
+        held |= keys
+    if config.use_controller:
+        held |= controller.read(events)
+    return held
 
 
 def run(
@@ -150,6 +162,10 @@ def run(
 def exit_on_signal(signal_number: int, frame: FrameType | None) -> None:
     """Signal handler: exit the program so every `finally` block still runs.
 
+    Args:
+        signal_number: The signal received (SIGTERM); not used.
+        frame: The stack frame it interrupted; not used.
+
     Raises:
         SystemExit: Always.
     """
@@ -175,7 +191,7 @@ def main() -> None:
     threading.Thread(target=watch, args=([left, right],), daemon=True).start()
     controller: Controller = Controller(pygame)
     key_names: list[str] = list(config.keys.values())
-    print("Click the window, then hold W/A/S/D or use the controller. Space = emergency stop, Q = quit")
+    print(f"Click the window, then {key_help()}, or use the controller")
     try:
         run(left, right, lambda: read_inputs(pygame, controller, key_names), time.monotonic, time.sleep)
     except KeyboardInterrupt:
