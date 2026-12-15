@@ -27,13 +27,19 @@ def make_motor(side: str, inverted: bool, pwm_frequency: int) -> Motor:
     backward_pin: int
     enable_pin: int
     if side == "left":
-        forward_pin, backward_pin, enable_pin = pins.LEFT_IN1, pins.LEFT_IN2, pins.LEFT_PWM
+        forward_pin = pins.LEFT_IN1
+        backward_pin = pins.LEFT_IN2
+        enable_pin = pins.LEFT_PWM
     elif side == "right":
-        forward_pin, backward_pin, enable_pin = pins.RIGHT_IN1, pins.RIGHT_IN2, pins.RIGHT_PWM
+        forward_pin = pins.RIGHT_IN1
+        backward_pin = pins.RIGHT_IN2
+        enable_pin = pins.RIGHT_PWM
     else:
         raise ValueError(f"side must be 'left' or 'right', got {side!r}")
     if inverted:
-        forward_pin, backward_pin = backward_pin, forward_pin
+        old_forward_pin: int = forward_pin
+        forward_pin = backward_pin
+        backward_pin = old_forward_pin
     motor: Motor = Motor(forward=forward_pin, backward=backward_pin, enable=enable_pin)
     motor.forward_device.frequency = pwm_frequency
     motor.backward_device.frequency = pwm_frequency
