@@ -4,8 +4,8 @@ Guidance for Claude (and humans) working on this repo.
 
 ## Project
 
-Robottikerho RC car on a Raspberry Pi 5. Today it drives one motor from the keyboard over SSH:
-hold `W` = forward, `S` = backward, `Q` = quit.
+Robottikerho RC car on a Raspberry Pi 5. Four motors on two drivers (left side, right side),
+driven with WASD from a small pygame window on the Pi desktop (keyboard or remote desktop).
 
 Requirements live in OpenSpec. Read them before changing behaviour:
 
@@ -15,10 +15,13 @@ Requirements live in OpenSpec. Read them before changing behaviour:
 
 ### Motor drive rules (from the spec)
 
-- Hold `W` -> forward, hold `S` -> backward.
-- Speed ramps from 0 to 80 % over 1 s; switching direction restarts the ramp.
-- No key for 0.6 s -> motor stops (terminals never report key release).
-- `Q`, Ctrl+C, SSH drop (EOF / SIGHUP), SIGTERM and any error -> motor stopped and pins released.
+- Keys by role, set in `logic/config.py` (defaults: `W`/`S` forward/backward, `A`/`D` steer,
+  `Space` emergency stop, `Q` quit). Every tunable value lives there, not in the logic.
+- Steering mixes throttle and steer into left/right side speeds; a steer key alone pivots.
+- Speed ramps up to max speed (default 40 %) over 1 s and drops at once; a side brakes
+  >= 0.1 s before it reverses.
+- Release, forward+backward, focus loss or a stalled loop (watchdog) -> stop.
+- `Q`, closing the window, Ctrl+C, SIGTERM and any error -> both sides stopped and pins released.
 
 ## Code style
 
@@ -88,7 +91,7 @@ Rules:
 - Catch errors centrally in the main control loop, not in every function. On error: print it to
   stderr and stop the motors. (Proper logging comes later.)
 - The car must never keep driving after a crash: wrap the main loop in `try/finally` and stop the
-  motors in `finally`. Also handle SIGINT (Ctrl+C), SIGTERM and SIGHUP (SSH drop).
+  motors in `finally`. Also handle SIGINT (Ctrl+C) and SIGTERM.
   ```python
   try:
       run()
@@ -120,5 +123,5 @@ Rules:
 ## Hardware facts for code
 
 - DFRobot DRI0041 driver, FIT0186 12 V motor.
-- Pin numbers in code are GPIO (BCM), set only in `parts/motor/actuator.py`.
+- Pin numbers in code are GPIO (BCM), set only in `parts/motor/pins.py`.
 - Encoder outputs are 5 V: reading them needs a level shifter (matters when encoder code comes).

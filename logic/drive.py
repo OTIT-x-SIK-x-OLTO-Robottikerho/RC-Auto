@@ -1,117 +1,121 @@
-"""Keyboard drive: hold W = forward, S = backward, Q = quit. Run: uv run python -m logic.drive"""
-import os
-import select
+"""WASD drive of both sides from a pygame window. Run on the Pi desktop: uv run python -m logic.drive"""
 import signal
 import sys
-import termios
+import threading
 import time
-import tty
 from collections.abc import Callable
-from types import FrameType
+from types import FrameType, ModuleType
 
-from gpiozero import Motor
+from gpiozero import GPIODeviceClosed
 
-MAX_SPEED: float = 0.8      # 80 % of full speed
-RAMP_TIME: float = 1.0      # seconds from 0 to MAX_SPEED
-RELEASE_TIME: float = 0.6   # seconds without a key before the motor stops
-LOOP_PERIOD: float = 0.02   # seconds per loop (50 Hz)
-
-FORWARD: int = 1
-BACKWARD: int = -1
-STOPPED: int = 0
+from logic import config
+from logic.side import Side
 
 
-def speed(direction: int, held_time: float) -> float:
-    """Motor value for a direction held for held_time seconds.
+def mix(held: set[str]) -> tuple[float, float]:
+    """Turn the held keys into (left, right) side values for differential steering.
 
-    Ramps linearly from 0 to MAX_SPEED over RAMP_TIME, then stays at MAX_SPEED.
+    Throttle is forward minus backward, steer is right minus left. While reversing the steer is
+    flipped, so the rear swings toward the pressed side. Forward and backward together stop the
+    car whatever the steer keys do. Keys are looked up by role in config.keys.
 
     Args:
-        direction: FORWARD (+1) or BACKWARD (-1).
-        held_time: Seconds since the ramp started. 0 or more.
+        held: Names of the held keys; empty means none.
 
     Returns:
-        Motor value in -MAX_SPEED..MAX_SPEED; negative means backward.
+        (left, right), each -1..1 (negative = backward), scaled together so neither exceeds 1.
     """
-    return direction * MAX_SPEED * min(1, held_time / RAMP_TIME)
+    forward: bool = config.keys["forward"] in held
+    backward: bool = config.keys["backward"] in held
+    if forward and backward:
+        return 0.0, 0.0
+    throttle: int = int(forward) - int(backward)
+    steer: int = int(config.keys["right"] in held) - int(config.keys["left"] in held)
+    if throttle < 0:
+        steer = -steer
+    left: float = throttle + config.steer_gain * steer
+    right: float = throttle - config.steer_gain * steer
+    scale: float = max(1.0, abs(left), abs(right))
+    return left / scale, right / scale
+
+
+def watchdog_expired(last_tick: float, now: float, watchdog_time: float) -> bool:
+    """Return True if the last loop tick is older than watchdog_time seconds."""
+    return now - last_tick > watchdog_time
+
+
+def stop_if_stalled(sides: list[Side], now: float) -> None:
+    """Stop every side whose last loop tick is older than config.watchdog_time.
+
+    Args:
+        sides: The sides to check.
+        now: Current time in seconds.
+
+    Raises:
+        gpiozero.GPIODeviceClosed: A stalled side's motor is already closed.
+    """
+    for side in sides:
+        if watchdog_expired(side.last_tick, now, config.watchdog_time):
+            side.stop(now)
+
+
+def watch(sides: list[Side]) -> None:
+    """Watchdog thread: stop the sides if the drive loop gets stuck.
+
+    Runs as a daemon thread, so it ends with the program. It also ends early if it tries to stop
+    a motor that run() has already closed.
+    """
+    try:
+        while True:
+            time.sleep(config.loop_period)
+            stop_if_stalled(sides, time.monotonic())
+    except GPIODeviceClosed:
+        return  # the program is ending and the motors are already stopped
 
 
 def run(
-    motor: Motor,
-    read_keys: Callable[[], str | None],
+    left: Side,
+    right: Side,
+    read_keys: Callable[[], set[str] | None],
     now: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> None:
-    """Drive the motor from key presses until Q, end of input or an error.
+    """Drive both sides from the held keys until quit, window close or an error.
 
-    Each loop reads the pending keys, picks a direction (S wins over W) and sets the motor speed.
-    No key for RELEASE_TIME seconds stops the motor; a new direction restarts the ramp.
+    Each loop reads the held keys, mixes them into side values and updates both sides. The
+    emergency-stop key latches a stop until every key is released; the quit key works even then.
 
-    The motor is always closed on exit, so the pins are free again. Clock and keys are passed in
-    so tests can fake them.
+    Both motors are always closed on exit, so the pins are free again. Clock and keys are
+    passed in so tests can fake them.
 
     Args:
-        motor: Motor to drive. Closed when this function returns.
-        read_keys: Returns the keys typed since the last call: "" if none, None if input closed.
+        left: Left side. Its motor is closed when this function returns.
+        right: Right side. Its motor is closed when this function returns.
+        read_keys: Returns the held key names, or None if the window was closed.
         now: Returns the current time in seconds.
         sleep: Waits the given number of seconds.
 
     Raises:
-        Exception: Any error from read_keys, now or sleep is passed on after the motor stops.
+        Exception: Any error from read_keys, now or sleep is passed on after both sides stop.
     """
     try:
-        direction: int = STOPPED
-        ramp_start: float = 0.0
-        last_key_time: float = -1e9  # long ago, so the motor starts stopped
+        estop: bool = False
         while True:
-            keys: str | None = read_keys()
-            if keys is None or "q" in keys:
+            held: set[str] | None = read_keys()
+            if held is None or config.keys["quit"] in held:
                 return
+            if config.keys["estop"] in held:
+                estop = True
+            elif not held:
+                estop = False
+            values: tuple[float, float] = (0.0, 0.0) if estop else mix(held)
             time_now: float = now()
-
-            new_direction: int
-            if "s" in keys:
-                new_direction = BACKWARD
-            elif "w" in keys:
-                new_direction = FORWARD
-            else:
-                new_direction = direction
-
-            if keys:
-                if new_direction != direction:
-                    ramp_start = time_now  # new direction starts the ramp from 0
-                direction = new_direction
-                last_key_time = time_now
-
-            # Terminals never report key release; held keys repeat, so silence means released.
-            if time_now - last_key_time > RELEASE_TIME:
-                direction = STOPPED
-
-            if direction == STOPPED:
-                motor.value = 0
-            else:
-                motor.value = speed(direction, time_now - ramp_start)
-            sleep(LOOP_PERIOD)
+            left.update(values[0], time_now)
+            right.update(values[1], time_now)
+            sleep(config.loop_period)
     finally:
-        motor.close()  # always stop the motor and free the pins
-
-
-def read_keys(input_fd: int) -> str | None:
-    """Return the keys typed so far without waiting.
-
-    Args:
-        input_fd: File descriptor to read from (the terminal).
-
-    Returns:
-        The keys in lower case, "" if none are waiting, or None if the input is closed (EOF).
-    """
-    ready: list[int] = select.select([input_fd], [], [], 0)[0]
-    if not ready:
-        return ""
-    raw_bytes: bytes = os.read(input_fd, 64)
-    if not raw_bytes:
-        return None
-    return raw_bytes.decode(errors="ignore").lower()
+        left.motor.close()  # always stop both sides and free the pins
+        right.motor.close()
 
 
 def exit_on_signal(signal_number: int, frame: FrameType | None) -> None:
@@ -124,26 +128,28 @@ def exit_on_signal(signal_number: int, frame: FrameType | None) -> None:
 
 
 def main() -> None:
-    """Set up the terminal and motor, then run the drive loop.
+    """Check the settings, open the input window and both sides, then run the drive loop.
 
-    The terminal settings are restored on exit, also after an error.
+    Raises:
+        ValueError: A setting in logic/config.py is invalid.
+        pygame.error: No display to open the window on.
     """
+    from logic.keyboard import open_window, read_keys
     from parts.motor.actuator import make_motor
 
-    signal.signal(signal.SIGHUP, exit_on_signal)   # SSH drop
-    signal.signal(signal.SIGTERM, exit_on_signal)  # kill / systemd stop
-    input_fd: int = sys.stdin.fileno()
-    saved_terminal: list | None = termios.tcgetattr(input_fd) if os.isatty(input_fd) else None
-    if saved_terminal:
-        tty.setcbreak(input_fd)  # keys arrive at once; Ctrl+C still raises KeyboardInterrupt
-    print("Hold W = forward, S = backward, Q = quit")
+    config.check_config()
+    pygame: ModuleType = open_window()
+    signal.signal(signal.SIGTERM, exit_on_signal)  # after pygame, which may set its own handler
+    start: float = time.monotonic()
+    left: Side = Side(make_motor("left", config.left_inverted, config.pwm_frequency), start)
+    right: Side = Side(make_motor("right", config.right_inverted, config.pwm_frequency), start)
+    threading.Thread(target=watch, args=([left, right],), daemon=True).start()
+    key_names: list[str] = list(config.keys.values())
+    print("Click the window, then hold W/A/S/D. Space = emergency stop, Q = quit")
     try:
-        run(make_motor(), lambda: read_keys(input_fd), time.monotonic, time.sleep)
+        run(left, right, lambda: read_keys(pygame, key_names), time.monotonic, time.sleep)
     except KeyboardInterrupt:
         pass
-    finally:
-        if saved_terminal:
-            termios.tcsetattr(input_fd, termios.TCSADRAIN, saved_terminal)  # restore normal typing
 
 
 if __name__ == "__main__":
