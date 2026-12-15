@@ -75,9 +75,11 @@ Every requirement from the group document goes through these steps:
 4. **Tests + code** – Follow `tasks.md`: write the test first, then the code. Tick tasks when done.
 5. **Review** – Open a PR with `Closes #<issue>`. Tests run on GitHub; one teammate approves.
    If `main` has moved on, press "Update branch".
-6. **Finish** – Do the hardware check on the Pi, run `openspec archive <name>`, then "Squash and merge".
+6. **Finish** – Do the hardware check on the Pi, then "Squash and merge". Afterwards run
+   `openspec archive <name>` on `main` and push it.
 
-Never push straight to `main`.
+Spec changes (only files under `openspec/`) need no PR: commit and push them straight to
+`main`. Code changes always go through a PR; never push code straight to `main`.
 
 ## Project layout
 

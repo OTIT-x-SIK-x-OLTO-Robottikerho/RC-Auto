@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets an operator drive the car's drive motor forward and backward from a keyboard (over SSH), with a gentle speed ramp and a guaranteed stop.
+Lets an operator drive the car's two sides with WASD differential steering from a keyboard (in a window on the Pi desktop), with a gentle speed ramp, brake before reversing and a guaranteed stop.
 
 ## Requirements
 

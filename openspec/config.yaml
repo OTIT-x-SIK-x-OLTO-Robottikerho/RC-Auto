@@ -1,5 +1,18 @@
 schema: spec-driven
 
+context: |
+  Prefer configurable settings over hard-coded values whenever a value may need
+  tuning on the real car (keys, speeds, ramps, timeouts, pins, inversion flags).
+
+rules:
+  specs:
+    - Refer to inputs by role (e.g. "forward key"), not by a fixed key; name defaults once in a configuration requirement
+    - State defaults and the error for invalid settings for every configurable value
+  design:
+    - Keep all tunable values in one settings module, not as literals in the logic
+  tasks:
+    - Add a test for each setting that changes behaviour
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
