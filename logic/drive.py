@@ -163,7 +163,7 @@ def exit_on_signal(signal_number: int, frame: FrameType | None) -> None:
     """Signal handler: exit the program so every `finally` block still runs.
 
     Args:
-        signal_number: The signal received (SIGTERM); not used.
+        signal_number: The signal received (SIGTERM or SIGHUP); not used.
         frame: The stack frame it interrupted; not used.
 
     Raises:
@@ -185,6 +185,7 @@ def main() -> None:
     config.check_config()
     pygame: ModuleType = open_window()
     signal.signal(signal.SIGTERM, exit_on_signal)  # after pygame, which may set its own handler
+    signal.signal(signal.SIGHUP, exit_on_signal)  # SSH connection dropped: stop instead of dying with the motors on
     start: float = time.monotonic()
     left: Side = Side(make_motor("left", config.left_inverted, config.pwm_frequency), start)
     right: Side = Side(make_motor("right", config.right_inverted, config.pwm_frequency), start)
