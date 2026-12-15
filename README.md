@@ -35,20 +35,26 @@ Tests use fake (mock) pins, so nothing needs to be connected.
 
 ## 4. Drive the car (on the Pi)
 
+Needs a desktop session on the Pi (keyboard and screen attached, or remote desktop).
+Open a terminal there:
+
 ```bash
-ssh <user>@<pi-address>
 cd RC-Auto
 uv run python -m logic.drive
 ```
 
+Click the small window that opens; it must have focus to drive.
+
 | Key | Action |
 |---|---|
-| hold `W` | forward (ramps to 80 % in 1 s) |
-| hold `S` | backward |
-| release | stops after 0.6 s |
-| `Q` / Ctrl+C | quit |
+| hold `W` / `S` | forward / backward (ramps to 40 % in 1 s) |
+| add `A` / `D` | curve left / right |
+| hold `A` / `D` alone | turn on the spot |
+| `Space` | emergency stop (release all keys to drive again) |
+| release / leave window | stops at once |
+| `Q` / close window / Ctrl+C | quit |
 
-Closing the SSH window also stops the motor. **Test with the wheels off the ground first.**
+Keys, speeds and timings are in `logic/config.py`. **Test with the wheels off the ground first.**
 
 Try it on a laptop without hardware:
 
@@ -58,8 +64,8 @@ GPIOZERO_PIN_FACTORY=mock GPIOZERO_MOCK_PIN_CLASS=mockpwmpin uv run python -m lo
 
 ## 5. Hardware
 
-DFRobot DRI0041 driver + FIT0186 12 V motor. Wiring guide comes later; pin numbers are in
-`parts/motor/actuator.py`. Never connect the motor's encoder wires (5 V) straight to the Pi.
+Two DFRobot DRI0041 drivers (left, right side), two FIT0186 12 V motors each. Wiring guide comes
+later; pin numbers are in `parts/motor/pins.py`. Never connect the motor's encoder wires (5 V) straight to the Pi.
 
 ## 6. How we work
 
