@@ -158,3 +158,9 @@ def test_reconnect_released() -> None:
     assert controller.read([SimpleNamespace(type=ADDED, device_index=0)]) == set()
     stick.axes = {1: -1.0}
     assert controller.read([]) == {"w"}
+
+
+def test_reversed_steer_axis(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With controller_steer_right_is_negative, stick right at -1 steers right."""
+    monkeypatch.setattr(config, "controller_steer_right_is_negative", True)
+    assert held_roles(FakeJoystick({0: -1.0})) == {config.keys["right"]}

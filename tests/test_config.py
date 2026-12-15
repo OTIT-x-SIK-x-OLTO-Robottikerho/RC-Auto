@@ -44,6 +44,7 @@ def test_default_controller_mapping() -> None:
     assert config.controller_throttle_axis == 1
     assert config.controller_throttle_up_is_negative
     assert config.controller_steer_axis == 0
+    assert not config.controller_steer_right_is_negative
     assert config.controller_threshold == 0.5
     assert config.controller_buttons == {"estop": 1, "quit": 7}
 

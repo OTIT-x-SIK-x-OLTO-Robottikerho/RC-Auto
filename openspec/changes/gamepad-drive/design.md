@@ -35,7 +35,7 @@ A small `Controller` class holds: the `pygame` joystick (or `None`), `connected:
 ### Settings
 These go in `logic/config.py`:
 - `controller_throttle_axis = 1` and `controller_throttle_up_is_negative = True` (pygame reports stick up as -1).
-- `controller_steer_axis = 0`.
+- `controller_steer_axis = 0` and `controller_steer_right_is_negative = False` (pygame reports stick right as +1; some controllers differ).
 - `controller_threshold = 0.5`.
 - `controller_buttons = {"estop": 1, "quit": 7}`.
 - `use_keyboard = True` and `use_controller = True`: switch an input off. With the keyboard off, its emergency-stop and quit keys still count, so the car can always be stopped from the Pi.

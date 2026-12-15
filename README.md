@@ -92,6 +92,7 @@ start.
 | `left_inverted` / `right_inverted` | `True` if that side spins backward on forward | `False` |
 | `keys` | which key does what | W/S/A/D, Space, Q |
 | `controller_throttle_axis` / `controller_steer_axis` | stick numbers for drive / steer | `1` / `0` |
+| `controller_throttle_up_is_negative` / `controller_steer_right_is_negative` | flip a stick direction if the car drives or steers the wrong way | `True` / `False` |
 | `controller_threshold` | how far the stick must be pushed, between `0` and `1` | `0.5` |
 | `controller_buttons` | button numbers for emergency stop and quit | `1`, `7` |
 

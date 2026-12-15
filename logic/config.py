@@ -29,7 +29,8 @@ keys: dict[str, str] = {
 # Game controller. Numbers differ between controllers; check them on the bench.
 controller_throttle_axis: int = 1                # stick axis for forward/backward
 controller_throttle_up_is_negative: bool = True  # pygame reports stick up as -1
-controller_steer_axis: int = 0                   # stick axis for left/right (right = +1)
+controller_steer_axis: int = 0                   # stick axis for left/right
+controller_steer_right_is_negative: bool = False # set if this controller reports stick right as -1
 controller_threshold: float = 0.5                # how far (0..1) the stick must be pushed to count
 controller_buttons: dict[str, int] = {"estop": 1, "quit": 7}  # role -> button number
 

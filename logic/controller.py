@@ -27,6 +27,8 @@ def held_roles(joystick: Any) -> set[str]:
     if config.controller_throttle_up_is_negative:
         throttle = -throttle
     steer: float = joystick.get_axis(config.controller_steer_axis)
+    if config.controller_steer_right_is_negative:
+        steer = -steer
     held: set[str] = set()
     if throttle > threshold:
         held.add(config.keys["forward"])
