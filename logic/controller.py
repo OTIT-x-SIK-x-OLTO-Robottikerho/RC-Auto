@@ -60,15 +60,22 @@ class Controller:
     """
 
     def __init__(self, pygame: ModuleType) -> None:
-        """Open the first controller, or print that there is none (one can be plugged in later)."""
+        """Open the first controller, or print why there is none (one can be plugged in later).
+
+        With use_controller off, no controller is opened.
+        """
         self.pygame: ModuleType = pygame
         self.joystick: Any = None
         self.connected: bool = False
         self.armed: bool = False
-        if pygame.joystick.get_count() > 0:
+        if not config.use_controller:
+            print("controller switched off (use_controller = False) - keyboard only", file=sys.stderr)
+        elif pygame.joystick.get_count() > 0:
             self.connect(0, "controller found - release all inputs to drive")
-        else:
+        elif config.use_keyboard:
             print("no controller found - keyboard only", file=sys.stderr)
+        else:
+            print("no controller found - plug one in to drive (use_keyboard = False)", file=sys.stderr)
 
     def connect(self, index: int, message: str) -> None:
         """Open the controller with the given pygame device index, unarmed, and print the message."""

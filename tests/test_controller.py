@@ -164,3 +164,22 @@ def test_reversed_steer_axis(monkeypatch: pytest.MonkeyPatch) -> None:
     """With controller_steer_right_is_negative, stick right at -1 steers right."""
     monkeypatch.setattr(config, "controller_steer_right_is_negative", True)
     assert held_roles(FakeJoystick({0: -1.0})) == {config.keys["right"]}
+
+
+def test_controller_switched_off_says_so(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """With use_controller off, a plugged-in controller is not opened or reported as found."""
+    monkeypatch.setattr(config, "use_controller", False)
+    controller: Controller = Controller(fake_pygame(forward_stick()))
+    assert not controller.connected
+    err: str = capsys.readouterr().err
+    assert "controller found" not in err
+    assert "use_controller" in err
+
+
+def test_no_controller_with_keyboard_off(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """With use_keyboard off and no controller, the message does not promise keyboard driving."""
+    monkeypatch.setattr(config, "use_keyboard", False)
+    Controller(fake_pygame(None))
+    err: str = capsys.readouterr().err
+    assert "keyboard only" not in err
+    assert "plug one in" in err

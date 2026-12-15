@@ -191,7 +191,10 @@ def main() -> None:
     threading.Thread(target=watch, args=([left, right],), daemon=True).start()
     controller: Controller = Controller(pygame)
     key_names: list[str] = list(config.keys.values())
-    print(f"Click the window, then {key_help()}, or use the controller")
+    if config.use_keyboard:
+        print(f"Click the window, then {key_help()}")
+    if config.use_controller:
+        print("Drive with the controller")
     try:
         run(left, right, lambda: read_inputs(pygame, controller, key_names), time.monotonic, time.sleep)
     except KeyboardInterrupt:
