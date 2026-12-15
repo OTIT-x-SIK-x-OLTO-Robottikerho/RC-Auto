@@ -12,12 +12,14 @@ They also run before every commit; enable the hook once per clone:
 
 ## Keyboard drive
 
-On the Pi over SSH, from the repo root:
+Needs a desktop session on the Pi (keyboard attached or remote desktop). From the repo root:
 
     uv run python -m logic.drive
 
-Hold `W` = forward, `S` = backward (ramps to 80 % in 1 s, stops 0.6 s after release), `Q` or Ctrl+C = quit.
-Closing the SSH window also stops the motor.
+Click the small window, then hold `W`/`S` = forward/backward, `A`/`D` = steer (alone: turn on
+the spot), `Space` = emergency stop (release all keys to re-arm), `Q`, closing the window or
+Ctrl+C = quit. Releasing the keys or leaving the window stops the car.
+Keys, speeds and timings are in `config.py`.
 
 Try it on a laptop without hardware:
 
