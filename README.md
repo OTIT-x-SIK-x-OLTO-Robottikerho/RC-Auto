@@ -69,6 +69,20 @@ drive again.
 
 **Test with the wheels off the ground first.**
 
+### Start it over SSH (controller on the Pi)
+
+No screen needed: plug the controller into the Pi, then from your laptop:
+
+```bash
+ssh <user>@<pi-address>
+cd RC-Auto
+SDL_VIDEODRIVER=dummy uv run python -m logic.drive
+```
+
+`SDL_VIDEODRIVER=dummy` runs without a window, so only the controller drives (the keyboard
+messages can be ignored). Ctrl+C in the SSH terminal or controller button 7 quits. If the SSH
+connection drops, the car stops and the program exits.
+
 ### Change the settings (no programming needed)
 
 All settings are in one file: `logic/config.py`. Open it in any text editor (VS Code, nano,
