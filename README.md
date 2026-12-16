@@ -190,8 +190,8 @@ Every requirement from the group document goes through these steps:
    If `main` has moved on, press "Update branch".
 5. **Finish** – Do the hardware check on the Pi, then "Squash and merge".
 
-Specs are decided together with the owner of the component they are about. Talk to the owner
-before you change a spec. Code changes always go through a PR; never push code straight to `main`.
+Specs are decided together with whoever is in charge of the component they are about. Talk to
+them before you change a spec. Code changes always go through a PR; never push code straight to `main`.
 
 ## Project layout
 
