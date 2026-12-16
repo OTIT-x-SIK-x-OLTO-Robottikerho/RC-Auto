@@ -64,9 +64,9 @@ A game controller works too, together with the keyboard:
 | button 1 | emergency stop |
 | button 7 | quit |
 
-Logitech F710: set the switch on the top edge of the pad to **X**. In D mode the triggers are
-buttons, not axes, and the program stops with an "invalid joystick axis" error. New batteries can
-reset the pad to D mode.
+If you use the controller from the FabLab, remember to put its switch (top edge) on **X**. In D
+mode the triggers are buttons and the program stops with an "invalid joystick axis" error. New
+batteries can reset it to D mode.
 
 No pedal pressed = the car stops, whatever the stick does. This is the base layout; you can
 change which axes do what in `logic/config.py` (see the comments above `controller_gas`).
