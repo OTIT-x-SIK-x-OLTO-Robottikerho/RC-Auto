@@ -13,8 +13,8 @@ REAR_LEFT_IN1: int = 27  # pin 13
 REAR_LEFT_IN2: int = 22  # pin 15
 
 FRONT_RIGHT_PWM: int | None = None
-FRONT_RIGHT_IN1: int = 5  # pin 29
-FRONT_RIGHT_IN2: int = 12  # pin 32
+FRONT_RIGHT_IN1: int = 6  # pin 31
+FRONT_RIGHT_IN2: int = 16  # pin 36
 
 REAR_RIGHT_PWM: int | None = None
 REAR_RIGHT_IN1: int = 26  # pin 37
