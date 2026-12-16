@@ -64,9 +64,9 @@ A game controller works too, together with the keyboard:
 | button 1 | emergency stop |
 | button 7 | quit |
 
-Logitech F710: set the switch on the top edge of the pad to **X**. In D mode the triggers are
-buttons, not axes, and the program stops with an "invalid joystick axis" error. New batteries can
-reset the pad to D mode.
+If you use the controller from the FabLab, remember to put its switch (top edge) on **X**. In D
+mode the triggers are buttons and the program stops with an "invalid joystick axis" error. New
+batteries can reset it to D mode.
 
 No pedal pressed = the car stops, whatever the stick does. This is the base layout; you can
 change which axes do what in `logic/config.py` (see the comments above `controller_gas`).
@@ -160,25 +160,35 @@ GPIOZERO_PIN_FACTORY=mock GPIOZERO_MOCK_PIN_CLASS=mockpwmpin uv run python -m lo
 
 ## 5. Hardware
 
-Two DFRobot DRI0041 drivers (left, right side), two FIT0186 12 V motors each. Wiring guide comes
-later; pin numbers are in `parts/motor/pins.py`. Never connect the motor's encoder wires (5 V) straight to the Pi.
+Two DFRobot DRI0041 drivers (left, right side), two FIT0186 12 V motors each. Pin numbers are in `parts/motor/pins.py` (GPIO = BCM number, header pin in brackets):
+
+| Wheel | IN1 | IN2 | PWM (enable) |
+|---|---|---|---|
+| Front left | 24 (18) | 25 (22) | 23 (16) |
+| Rear left | 27 (13) | 22 (15) | 17 (11) |
+| Front right | 16 (36) | 6 (31) | none |
+| Rear right | 26 (37) | 13 (33) | none |
+
+The right wheels have no PWM wire: the driver holds their enable high and the speed is set by PWM on
+IN1/IN2. Their IN1/IN2 are swapped in `pins.py` because of how they are wired, so a positive value
+drives forward. Check one wheel with the wheels lifted:
+`uv run python -m parts.motor.spin_one IN1 IN2 [PWM]`. Never connect the motor's encoder wires (5 V) straight to the Pi.
 
 ## 6. How we work
+
+Want to contribute? Check the issues board, pick one issue and put it on PR review. If there are
+no issues you like, or you have suggestions, come to the robotics club on Tuesdays or ask in the
+Discord / Telegram group chat.
 
 Every requirement from the group document goes through these steps:
 
 1. **Plan** – The lead adds a sub-issue for the requirement under the module's parent issue.
    If it needs another one done first, mark it "blocked by".
 2. **Claim** – Pick an open, unblocked sub-issue, assign yourself and press "Create a branch".
-3. **Spec + tasks** – `openspec new change <name>` creates the change folder.
-   `openspec instructions <proposal|specs|tasks> --change <name>` shows what to write;
-   `openspec validate <name>` checks it.
-   Example: `openspec/changes/archive/2026-12-09-motor-keyboard-drive/`.
-4. **Tests + code** – Follow `tasks.md`: write the test first, then the code. Tick tasks when done.
-5. **Review** – Open a PR with `Closes #<issue>`. Tests run on GitHub; one teammate approves.
+3. **Tests + code** – Write the test first, then the code.
+4. **Review** – Open a PR with `Closes #<issue>`. Tests run on GitHub; one teammate approves.
    If `main` has moved on, press "Update branch".
-6. **Finish** – Do the hardware check on the Pi, then "Squash and merge". Afterwards run
-   `openspec archive <name>` on `main` and push it.
+5. **Finish** – Do the hardware check on the Pi, then "Squash and merge".
 
 Spec changes (only files under `openspec/`) need no PR: commit and push them straight to
 `main`. Code changes always go through a PR; never push code straight to `main`.
