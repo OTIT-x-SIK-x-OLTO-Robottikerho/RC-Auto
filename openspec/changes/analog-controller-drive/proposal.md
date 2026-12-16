@@ -6,11 +6,12 @@ The controller works like a keyboard: the stick past a threshold is "key held", 
 
 ## What Changes
 
-- The left stick drives analog: up/down is throttle, left/right is steer. A small push turns a little, a full push turns hard (deadzone, then a curve).
-- R2 must be held to drive. Released, the car stops.
-- L2 slows the car down; fully pressed, it stops.
+- Racing-game layout: **R2 is the gas** (analog, pressed further = faster) and **L2 slows down and reverses** (pressed further = harder). The **left stick only steers** (left/right, analog).
+- Neither trigger pressed: the car stops (dead-man switch).
+- If the controller is lost while R2 or L2 is pressed, the car makes an emergency stop.
+- The layout is configurable in `config.py` (which axis is gas, brake and steer); the layout above is the default.
 - The keyboard keeps working as now (full on/off values), and both inputs can be used together.
-- **BREAKING**: the stick threshold setting (`controller_threshold`) is replaced by a deadzone and a curve setting.
+- **BREAKING**: the stick threshold setting (`controller_threshold`) is replaced by a deadzone and a curve setting. The stick throttle axis settings are removed (the stick no longer gives throttle).
 
 ## Capabilities
 
@@ -20,10 +21,10 @@ None.
 
 ### Modified Capabilities
 
-- `controller-drive`: stick roles become analog, R2 gate and L2 slowdown are added, the mapping settings change, reconnect re-arm also needs R2 released.
+- `controller-drive`: R2/L2 become the throttle, the stick only steers, the mapping settings change, reconnect re-arm needs both triggers released.
 
 ## Impact
 
 - `logic/controller.py` (returns numbers instead of key names), `logic/drive.py` (`mix()` and `read_inputs()` take numbers), `logic/config.py` (new settings, `check_config`), `logic/keyboard.py` unchanged in behaviour.
-- `logic/side.py` and the motor code stay as they are: `Side.update()` already takes -1..1.
-- Tests for controller, mix, drive loop and config; README settings table.
+- `logic/side.py` and the motor code stay as they are: `Side.update()` already takes -1..1 and brakes before reversing.
+- Tests for controller, mix, drive loop and config; `README.md` and `logic/README.md` settings and mapping notes.

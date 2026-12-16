@@ -36,11 +36,20 @@ def key_values(held: set[str]) -> tuple[float, float]:
 
 
 def key_input(keys: set[str]) -> DriveInput:
-    """Return the keyboard's held keys as a DriveInput (stop and quit keys kept by name)."""
+    """Return the keyboard's held keys as a DriveInput.
+
+    Args:
+        keys: Names of the held keys, lower case.
+
+    Returns:
+        The input; active if any key is held.
+    """
     throttle: float
     steer: float
     throttle, steer = key_values(keys)
-    return DriveInput(throttle, steer, keys & {config.keys["estop"], config.keys["quit"]}, bool(keys))
+    estop: bool = config.keys["estop"] in keys
+    quit: bool = config.keys["quit"] in keys
+    return DriveInput(throttle, steer, estop, quit, bool(keys))
 
 
 def mix(throttle: float, steer: float) -> tuple[float, float]:
@@ -134,7 +143,8 @@ def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]
         combined = DriveInput(
             max(-1.0, min(1.0, combined.throttle + pad.throttle)),
             max(-1.0, min(1.0, combined.steer + pad.steer)),
-            combined.keys | pad.keys,
+            combined.estop or pad.estop,
+            combined.quit or pad.quit,
             combined.active or pad.active,
         )
     return combined
@@ -143,7 +153,7 @@ def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]
 def run(
     left: Side,
     right: Side,
-    read_held: Callable[[], DriveInput | None],
+    read_input: Callable[[], DriveInput | None],
     now: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> None:
@@ -158,24 +168,24 @@ def run(
     Args:
         left: Left side. Its motor is closed when this function returns.
         right: Right side. Its motor is closed when this function returns.
-        read_held: Returns the combined keyboard and controller input, or None if the window was closed.
+        read_input: Returns the combined keyboard and controller input, or None if the window was closed.
         now: Returns the current time in seconds.
         sleep: Waits the given number of seconds.
 
     Raises:
-        Exception: Any error from read_held, now or sleep is passed on after both sides stop.
+        Exception: Any error from read_input, now or sleep is passed on after both sides stop.
     """
     try:
         estop: bool = False
         while True:
-            held: DriveInput | None = read_held()
-            if held is None or config.keys["quit"] in held.keys:
+            command: DriveInput | None = read_input()
+            if command is None or command.quit:
                 return
-            if config.keys["estop"] in held.keys:
+            if command.estop:
                 estop = True
-            elif not held.active:
+            elif not command.active:
                 estop = False
-            values: tuple[float, float] = (0.0, 0.0) if estop else mix(held.throttle, held.steer)
+            values: tuple[float, float] = (0.0, 0.0) if estop else mix(command.throttle, command.steer)
             time_now: float = now()
             left.update(values[0], time_now)
             right.update(values[1], time_now)

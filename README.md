@@ -58,16 +58,19 @@ A game controller works too, together with the keyboard:
 
 | Controller | Action |
 |---|---|
-| hold R2 | needed to drive with the stick; release = stop |
-| left stick up / down | forward / backward (a small push is slow) |
-| left stick left / right | steer, a small push turns a little (alone: turn on the spot) |
-| L2 | slows the car down; fully pressed = stop |
+| R2 (gas) | forward; the further you press, the faster. Release = stop |
+| L2 | slows the car down, and reverses when R2 is not pressed; the further, the harder |
+| left stick left / right | steer, a small push turns a little (up / down does nothing) |
 | button 1 | emergency stop |
 | button 7 | quit |
 
-If the controller disconnects, its inputs are cancelled at once (the car stops unless a key
-drives it) and a message is printed. After it reconnects, release the stick, R2 and buttons once
-to drive again.
+No pedal pressed = the car stops, whatever the stick does. This is the base layout; you can
+change which axes do what in `logic/config.py` (see the comments above `controller_gas`).
+
+If the controller disconnects while R2 or L2 is pressed, the car makes an emergency stop (like
+Space: release every input to drive again). If it disconnects with no pedal pressed, only its
+inputs are cancelled. A message is printed. After it reconnects, release the stick, R2, L2 and
+buttons once to drive again.
 
 **Test with the wheels off the ground first.**
 
@@ -132,11 +135,10 @@ start.
 | `brake_time` | seconds the motor brakes before it reverses (at least `0.1`) | `0.15` |
 | `left_inverted` / `right_inverted` | `True` if that side spins backward on forward | `False` |
 | `keys` | which key does what | W/S/A/D, Space, Q |
-| `controller_throttle_axis` / `controller_steer_axis` | stick numbers for drive / steer | `1` / `0` |
-| `controller_throttle_up_is_negative` / `controller_steer_right_is_negative` | flip a stick direction if the car drives or steers the wrong way | `True` / `False` |
+| `controller_gas` / `controller_brake` | axis number, resting value and fully pressed value of the gas and brake pedals (`AnalogInput(axis, rest, full)`); axes only, check with `jstest` | R2 `(5, -1.0, 1.0)` / L2 `(2, -1.0, 1.0)` |
+| `controller_pedal_threshold` | how far (`0` to `1`) a pedal must be pressed to count | `0.1` |
+| `controller_steer_axis` / `controller_steer_right_is_negative` | stick axis for steering / flip it if the car steers the wrong way | `0` / `False` |
 | `controller_deadzone` / `controller_curve_exponent` | stick part (`0` to `1`) that counts as centred / how soft small pushes are (`1` = linear) | `0.15` / `2.0` |
-| `controller_drive_axis` / `controller_brake_axis` | trigger numbers for R2 / L2 (axes only; check with `jstest`) | `5` / `2` |
-| `controller_trigger_rest` / `controller_trigger_threshold` | what a released trigger reports / how far R2 counts as held | `-1.0` / `0.1` |
 | `controller_buttons` | button numbers for emergency stop and quit | `1`, `7` |
 
 The other settings (`watchdog_time`, `loop_period`, `pwm_frequency`) are safety and timing

@@ -227,8 +227,8 @@ def drive_with_controller(keys: KeyScript, stick: FakeJoystick | None,
 
 
 def stick_forward_left(time: float) -> dict[int, float]:
-    """Stick released for the first 0.1 s (to arm the controller), then forward and left with R2 held."""
-    return {} if time < 0.1 else {1: -1.0, 0: -1.0, 5: 1.0}
+    """Released for the first 0.1 s (to arm the controller), then R2 fully pressed and the stick left."""
+    return {} if time < 0.1 else {0: -1.0, 5: 1.0}
 
 
 def test_controller_disconnect_stops_within_one_loop() -> None:
@@ -239,10 +239,17 @@ def test_controller_disconnect_stops_within_one_loop() -> None:
     assert fake.values_at(2) == (0, 0)
 
 
-def test_keyboard_keeps_driving_during_disconnect() -> None:
-    """Key forward + stick left curves left; after unplugging, the key alone drives straight on."""
+def test_disconnect_while_driving_stops_even_with_a_key_held() -> None:
+    """Key forward + R2 + stick left; unplugging while R2 is pressed is an emergency stop, the key cannot drive on."""
     fake: FakeCar = drive_with_controller(steps((3, {"w"})), FakeJoystick(), stick_forward_left, 1.5)
     assert fake.values_at(1.4) == pytest.approx((0.4 / 3, 0.4))
+    assert fake.values_at(1.5 + 2 * config.loop_period) == (0, 0)
+    assert fake.values_at(2.9) == (0, 0)
+
+
+def test_keyboard_keeps_driving_when_idle_controller_disconnects() -> None:
+    """With no pedal pressed, unplugging the controller does not stop the key."""
+    fake: FakeCar = drive_with_controller(steps((3, {"w"})), FakeJoystick(), lambda time: {}, 1.5)
     assert fake.values_at(2.9) == pytest.approx((0.4, 0.4))
 
 
@@ -276,16 +283,16 @@ def test_keyboard_off_still_stops_on_estop_key(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_keyboard_drives_without_r2() -> None:
-    """The keyboard needs no R2 (the stick is only armed, not pushed)."""
+    """The keyboard needs no pedal pressed (the controller is only armed, nothing pushed)."""
     fake: FakeCar = drive_with_controller(steps((3, {"w"})), FakeJoystick(), lambda time: {}, 99)
     assert fake.values_at(2) == pytest.approx((0.4, 0.4))
 
 
 def test_small_steer_curves_a_little() -> None:
-    """Stick forward and a little left curves less than full left."""
+    """R2 and a little left on the stick curves less than full left."""
     def stick(time: float) -> dict[int, float]:
-        """Armed first, then forward with the steer stick a bit left."""
-        return {} if time < 0.1 else {1: -1.0, 0: -0.4, 5: 1.0}
+        """Armed first, then R2 fully pressed with the stick a bit left."""
+        return {} if time < 0.1 else {0: -0.4, 5: 1.0}
 
     fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick, 99)
     left: float
@@ -301,21 +308,31 @@ def test_keyboard_and_stick_same_way_are_limited() -> None:
 
 
 def test_l2_halves_the_speed() -> None:
-    """L2 pressed halfway halves the stick's speed."""
+    """L2 pressed halfway halves the speed R2 gives."""
     def stick(time: float) -> dict[int, float]:
-        """Armed first, then forward with R2 held and L2 halfway."""
-        return {} if time < 0.1 else {1: -1.0, 5: 1.0, 2: 0.0}
+        """Armed first, then R2 fully pressed and L2 halfway."""
+        return {} if time < 0.1 else {5: 1.0, 2: 0.0}
 
     fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick, 99)
     assert fake.values_at(2) == pytest.approx((0.2, 0.2))
 
 
 def test_r2_released_stops() -> None:
-    """Letting go of R2 with the stick still forward stops the car."""
+    """Letting go of R2 with the stick still pushed stops the car."""
     def stick(time: float) -> dict[int, float]:
-        """Forward; R2 held until 1 s."""
-        return {} if time < 0.1 else {1: -1.0, 5: 1.0 if time < 1 else -1.0}
+        """Stick left; R2 pressed until 1 s."""
+        return {} if time < 0.1 else {0: -1.0, 5: 1.0 if time < 1 else -1.0}
 
     fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick, 99)
     assert fake.values_at(0.9)[0] > 0
     assert fake.values_at(1 + 2 * config.loop_period) == (0, 0)
+
+
+def test_l2_alone_reverses() -> None:
+    """L2 alone drives backward."""
+    def stick(time: float) -> dict[int, float]:
+        """Armed first, then L2 fully pressed."""
+        return {} if time < 0.1 else {2: 1.0}
+
+    fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick, 99)
+    assert fake.values_at(2) == pytest.approx((-0.4, -0.4))
