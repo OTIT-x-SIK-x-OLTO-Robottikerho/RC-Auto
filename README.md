@@ -176,6 +176,10 @@ drives forward. Check one wheel with the wheels lifted:
 
 ## 6. How we work
 
+Want to contribute? Check the issues board, pick one issue and put it on PR review. If there are
+no issues you like, or you have suggestions, come to the robotics club on Tuesdays or ask in the
+Discord / Telegram group chat.
+
 Every requirement from the group document goes through these steps:
 
 1. **Plan** – The lead adds a sub-issue for the requirement under the module's parent issue.
