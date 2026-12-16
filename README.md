@@ -162,17 +162,17 @@ GPIOZERO_PIN_FACTORY=mock GPIOZERO_MOCK_PIN_CLASS=mockpwmpin uv run python -m lo
 
 Two DFRobot DRI0041 drivers (left, right side), two FIT0186 12 V motors each. Pin numbers are in `parts/motor/pins.py` (GPIO = BCM number, header pin in brackets):
 
-| Wheel | IN1 | IN2 | PWM (enable) |
-|---|---|---|---|
-| Front left | 24 (18) | 25 (22) | 23 (16) |
-| Rear left | 27 (13) | 22 (15) | 17 (11) |
-| Front right | 16 (36) | 6 (31) | none |
-| Rear right | 26 (37) | 13 (33) | none |
+| Wheel | IN1 | IN2 |
+|---|---|---|
+| Front left | 24 (18) | 25 (22) |
+| Rear left | 27 (13) | 22 (15) |
+| Front right | 16 (36) | 6 (31) |
+| Rear right | 26 (37) | 13 (33) |
 
-The right wheels have no PWM wire: the driver holds their enable high and the speed is set by PWM on
-IN1/IN2. Their IN1/IN2 are swapped in `pins.py` because of how they are wired, so a positive value
-drives forward. Check one wheel with the wheels lifted:
-`uv run python -m parts.motor.spin_one IN1 IN2 [PWM]`. Never connect the motor's encoder wires (5 V) straight to the Pi.
+Speed is set by software PWM on any GPIO, so there are no separate PWM wires. The right wheels' IN1/IN2
+are swapped in `pins.py` because of how they are wired, so a positive value drives forward. Check one
+wheel with the wheels lifted: `uv run python -m parts.motor.spin_one IN1 IN2`. Never connect the motor's
+encoder wires (5 V) straight to the Pi.
 
 ## 6. How we work
 
