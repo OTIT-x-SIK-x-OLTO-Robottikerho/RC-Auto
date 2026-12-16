@@ -10,30 +10,60 @@ from typing import Any
 from gpiozero import GPIODeviceClosed
 
 from logic import config
-from logic.controller import Controller
+from logic.controller import Controller, DriveInput
 from logic.keyboard import key_help, read_keys
 from logic.side import Side
 
 
-def mix(held: set[str]) -> tuple[float, float]:
-    """Turn the held keys into (left, right) side values for differential steering.
+def key_values(held: set[str]) -> tuple[float, float]:
+    """Turn the held keys into (throttle, steer), each -1, 0 or 1.
 
-    Throttle is forward minus backward, steer is right minus left. While reversing the steer is
-    flipped, so the rear swings toward the pressed side. Forward and backward together stop the
-    car whatever the steer keys do. Keys are looked up by role in config.keys.
+    Throttle is forward minus backward, steer is right minus left. Forward and backward together
+    stop the car whatever the steer keys do. Keys are looked up by role in config.keys.
 
     Args:
         held: Names of the held keys; empty means none.
 
     Returns:
-        (left, right), each -1..1 (negative = backward), scaled together so neither exceeds 1.
+        (throttle, steer); both 0 if forward and backward are held together.
     """
     forward: bool = config.keys["forward"] in held
     backward: bool = config.keys["backward"] in held
     if forward and backward:
         return 0.0, 0.0
-    throttle: int = int(forward) - int(backward)
     steer: int = int(config.keys["right"] in held) - int(config.keys["left"] in held)
+    return float(int(forward) - int(backward)), float(steer)
+
+
+def key_input(keys: set[str]) -> DriveInput:
+    """Return the keyboard's held keys as a DriveInput.
+
+    Args:
+        keys: Names of the held keys, lower case.
+
+    Returns:
+        The input; active if any key is held.
+    """
+    throttle: float
+    steer: float
+    throttle, steer = key_values(keys)
+    estop: bool = config.keys["estop"] in keys
+    quit: bool = config.keys["quit"] in keys
+    return DriveInput(throttle, steer, estop, quit, bool(keys))
+
+
+def mix(throttle: float, steer: float) -> tuple[float, float]:
+    """Turn throttle and steer into (left, right) side values for differential steering.
+
+    While reversing the steer is flipped, so the rear swings toward the pressed side.
+
+    Args:
+        throttle: -1..1, negative = backward.
+        steer: -1..1, negative = left.
+
+    Returns:
+        (left, right), each -1..1 (negative = backward), scaled together so neither exceeds 1.
+    """
     if throttle < 0:
         steer = -steer
     left: float = throttle + config.steer_gain * steer
@@ -79,11 +109,12 @@ def watch(sides: list[Side]) -> None:
         return  # the program is ending and the motors are already stopped
 
 
-def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]) -> set[str] | None:
-    """Read this tick's events once and return the keys held on the keyboard or the controller.
+def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]) -> DriveInput | None:
+    """Read this tick's events once and return what the keyboard and the controller ask for.
 
     Only the inputs switched on in config (use_keyboard, use_controller) count, except the
-    keyboard emergency-stop and quit keys, which always count.
+    keyboard emergency-stop and quit keys, which always count. Throttle and steer of the two
+    sources are added and limited to -1..1.
 
     pygame.event.get() empties the event queue, so it is called only here and both readers get
     the same events.
@@ -94,8 +125,7 @@ def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]
         key_names: pygame key names to look at on the keyboard.
 
     Returns:
-        Key names held on either source (controller roles as their key names), or None if the
-        window was closed.
+        The combined input, or None if the window was closed.
 
     Raises:
         ValueError: A name in key_names is not a pygame key name.
@@ -106,24 +136,30 @@ def read_inputs(pygame: ModuleType, controller: Controller, key_names: list[str]
     if keys is None:
         return None  # closing the window quits even with use_keyboard off
     # The stop keys always count, so the car can be stopped from the Pi even with the keyboard off.
-    held: set[str] = keys & {config.keys["estop"], config.keys["quit"]}
-    if config.use_keyboard:
-        held |= keys
+    stop_keys: set[str] = keys & {config.keys["estop"], config.keys["quit"]}
+    combined: DriveInput = key_input(keys) if config.use_keyboard else key_input(stop_keys)
     if config.use_controller:
-        held |= controller.read(events)
-    return held
+        pad: DriveInput = controller.read(events)
+        combined = DriveInput(
+            max(-1.0, min(1.0, combined.throttle + pad.throttle)),
+            max(-1.0, min(1.0, combined.steer + pad.steer)),
+            combined.estop or pad.estop,
+            combined.quit or pad.quit,
+            combined.active or pad.active,
+        )
+    return combined
 
 
 def run(
     left: Side,
     right: Side,
-    read_held: Callable[[], set[str] | None],
+    read_input: Callable[[], DriveInput | None],
     now: Callable[[], float],
     sleep: Callable[[float], None],
 ) -> None:
-    """Drive both sides from the held keys until quit, window close or an error.
+    """Drive both sides from the keyboard and controller input until quit, window close or an error.
 
-    Each loop reads the held keys, mixes them into side values and updates both sides. The
+    Each loop reads the input, mixes it into side values and updates both sides. The
     emergency-stop key latches a stop until every key is released; the quit key works even then.
 
     Both motors are always closed on exit, so the pins are free again. Clock and keys are
@@ -132,24 +168,24 @@ def run(
     Args:
         left: Left side. Its motor is closed when this function returns.
         right: Right side. Its motor is closed when this function returns.
-        read_held: Returns the held key names (keyboard and controller), or None if the window was closed.
+        read_input: Returns the combined keyboard and controller input, or None if the window was closed.
         now: Returns the current time in seconds.
         sleep: Waits the given number of seconds.
 
     Raises:
-        Exception: Any error from read_held, now or sleep is passed on after both sides stop.
+        Exception: Any error from read_input, now or sleep is passed on after both sides stop.
     """
     try:
         estop: bool = False
         while True:
-            held: set[str] | None = read_held()
-            if held is None or config.keys["quit"] in held:
+            command: DriveInput | None = read_input()
+            if command is None or command.quit:
                 return
-            if config.keys["estop"] in held:
+            if command.estop:
                 estop = True
-            elif not held:
+            elif not command.active:
                 estop = False
-            values: tuple[float, float] = (0.0, 0.0) if estop else mix(held)
+            values: tuple[float, float] = (0.0, 0.0) if estop else mix(command.throttle, command.steer)
             time_now: float = now()
             left.update(values[0], time_now)
             right.update(values[1], time_now)

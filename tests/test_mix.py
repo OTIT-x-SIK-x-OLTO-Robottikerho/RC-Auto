@@ -2,7 +2,7 @@
 import pytest
 
 from logic import config
-from logic.drive import mix
+from logic.drive import key_values, mix
 
 THIRD: float = 1 / 3
 
@@ -23,17 +23,23 @@ THIRD: float = 1 / 3
 ])
 def test_mix_by_key_combo(held: set[str], expected: tuple[float, float]) -> None:
     """Each key combination gives the side values from the spec (default steer gain 0.5)."""
-    assert mix(held) == pytest.approx(expected)
+    assert mix(*key_values(held)) == pytest.approx(expected)
 
 
 def test_remapped_forward_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """With forward set to I, I drives forward and W does nothing."""
     monkeypatch.setitem(config.keys, "forward", "i")
-    assert mix({"i"}) == pytest.approx((1, 1))
-    assert mix({"w"}) == pytest.approx((0, 0))
+    assert mix(*key_values({"i"})) == pytest.approx((1, 1))
+    assert mix(*key_values({"w"})) == pytest.approx((0, 0))
 
 
 def test_never_above_full_power(monkeypatch: pytest.MonkeyPatch) -> None:
     """Both sides are scaled down together so the larger one is 1.0 and the ratio is kept."""
     monkeypatch.setattr(config, "steer_gain", 2.0)
-    assert mix({"w", "a"}) == pytest.approx((-THIRD, 1))  # raw -1 / 3
+    assert mix(*key_values({"w", "a"})) == pytest.approx((-THIRD, 1))  # raw -1 / 3
+
+
+def test_analog_values() -> None:
+    """Analog throttle and steer mix with the same formula as keys."""
+    assert mix(1.0, 0.2) == pytest.approx((1.1 / 1.1, 0.9 / 1.1))
+    assert mix(0.0, 0.4) == pytest.approx((0.2, -0.2))
