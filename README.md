@@ -2,8 +2,6 @@
 
 OTiT X SIK X OLTO Robotics club RC car
 
-[RC car driving](gif/demo.gif)
-
 ## 1. Install the tools
 
 You need **git** and **[uv](https://docs.astral.sh/uv/)** on both your laptop and the Pi.
