@@ -124,4 +124,21 @@ Rules:
 
 - DFRobot DRI0041 driver, FIT0186 12 V motor.
 - Pin numbers in code are GPIO (BCM), set only in `parts/motor/pins.py`.
+- Two drivers, each with two channels. Each side of the car (left, right) drives a front and a rear
+  wheel together. Pins are set in `parts/motor/pins.py` (GPIO BCM, header pin in brackets):
+
+  | Wheel | IN1 | IN2 | PWM (enable) |
+  |---|---|---|---|
+  | Front left | 24 (18) | 25 (22) | 23 (16) |
+  | Rear left | 27 (13) | 22 (15) | 17 (11) |
+  | Front right | 16 (36) | 6 (31) | none |
+  | Rear right | 26 (37) | 13 (33) | none |
+
+- The right wheels' channels have no PWM wire: the driver holds their enable high, and speed is set
+  by PWM on IN1/IN2. IN1/IN2 of the right wheels are swapped in `pins.py` because of how they are
+  wired, so a positive value drives forward.
+- Pick GPIOs carefully. Avoid 2/3 (I2C pull-ups), 14/15 (serial console, busy) and 0-8 (pulled high at
+  boot: a wheel without a PWM pin would run before the program starts; GPIO 6 is used for front
+  right IN2, so check it does not creep when the program is not running).
+- Check one wheel on any three pins with the wheels lifted: `uv run python -m parts.motor.spin_one IN1 IN2 [PWM]`.
 - Encoder outputs are 5 V: reading them needs a level shifter (matters when encoder code comes).

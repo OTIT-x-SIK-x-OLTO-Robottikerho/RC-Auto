@@ -1,7 +1,7 @@
 """One side of the car with speed ramp and brake before reversing. Used by logic/drive.py."""
-from gpiozero import Motor
 
 from logic import config
+from parts.motor.actuator import SideMotors
 
 FORWARD: int = 1
 BACKWARD: int = -1
@@ -15,7 +15,7 @@ class Side:
     ramp_time, drops at once, and a side brakes for brake_time before it changes direction.
 
     Attributes:
-        motor (Motor): The side's motor.
+        motor (SideMotors): The side's front and rear wheel motors.
         speed (float): Current motor value, -max_speed..max_speed; negative = backward.
         last_direction (int): FORWARD or BACKWARD as last spun (kept after stopping), or STOPPED
             if it never spun.
@@ -24,9 +24,9 @@ class Side:
         last_tick (float): Time of the last update(); read by the watchdog.
     """
 
-    def __init__(self, motor: Motor, now: float) -> None:
+    def __init__(self, motor: SideMotors, now: float) -> None:
         """Start the side stopped at time now."""
-        self.motor: Motor = motor
+        self.motor: SideMotors = motor
         self.speed: float = 0.0
         self.last_direction: int = STOPPED
         self.spun_at: float = now
