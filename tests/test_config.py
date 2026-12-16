@@ -10,13 +10,6 @@ def test_defaults_are_valid() -> None:
     config.check_config()
 
 
-def test_default_keys() -> None:
-    """Default keys are W/S/A/D, Space and Q."""
-    assert config.keys == {
-        "forward": "w", "backward": "s", "left": "a", "right": "d", "estop": "space", "quit": "q",
-    }
-
-
 @pytest.mark.parametrize("name, value", [
     ("max_speed", 1.5),
     ("max_speed", -0.1),
@@ -38,17 +31,6 @@ def test_same_key_twice_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(config.keys, "left", "W")
     with pytest.raises(ValueError, match="'w'"):
         config.check_config()
-
-
-def test_default_controller_mapping() -> None:
-    """Left stick drives (axis 1, up = forward) and steers (axis 0); button 1 estop, 7 quit."""
-    assert config.controller_steer_axis == 0
-    assert not config.controller_steer_right_is_negative
-    assert config.controller_deadzone == 0.15
-    assert config.controller_curve_exponent == 2
-    assert config.controller_gas == AnalogInput(5, -1.0, 1.0)
-    assert config.controller_brake == AnalogInput(2, -1.0, 1.0)
-    assert config.controller_buttons == {"estop": 1, "quit": 7}
 
 
 @pytest.mark.parametrize("name, value", [

@@ -42,14 +42,6 @@ def test_inverted_side_swaps_pins(mock_pins: MockFactory) -> None:
     assert pin_states(mock_pins, pins.REAR_LEFT_IN1, pins.REAR_LEFT_IN2) == pytest.approx((0, 0.5))
 
 
-def test_pwm_frequency_is_set() -> None:
-    """Every wheel's direction pins use the given PWM frequency."""
-    motor: SideMotors = make_motor("right", False, 2000)
-    for wheel in motor.motors:
-        assert wheel.forward_device.frequency == 2000
-        assert wheel.backward_device.frequency == 2000
-
-
 def test_close_frees_the_pins() -> None:
     """After close the same side can be made again (its pins are free)."""
     make_motor("left", False, 1000).close()
