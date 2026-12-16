@@ -2,7 +2,7 @@
 
 OTiT X SIK X OLTO Robotics club RC car
 
-![RC car driving](gif)
+![RC car driving](gif/demo.gif)
 
 ## 1. Install the tools
 
