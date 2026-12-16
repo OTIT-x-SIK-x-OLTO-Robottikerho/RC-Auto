@@ -190,8 +190,8 @@ Every requirement from the group document goes through these steps:
    If `main` has moved on, press "Update branch".
 5. **Finish** – Do the hardware check on the Pi, then "Squash and merge".
 
-Spec changes (only files under `openspec/`) need no PR: commit and push them straight to
-`main`. Code changes always go through a PR; never push code straight to `main`.
+Specs are decided together with the owner of the component they are about. Talk to the owner
+before you change a spec. Code changes always go through a PR; never push code straight to `main`.
 
 ## Project layout
 
