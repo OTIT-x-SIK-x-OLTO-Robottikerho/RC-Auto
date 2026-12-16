@@ -185,15 +185,10 @@ Every requirement from the group document goes through these steps:
 1. **Plan** – The lead adds a sub-issue for the requirement under the module's parent issue.
    If it needs another one done first, mark it "blocked by".
 2. **Claim** – Pick an open, unblocked sub-issue, assign yourself and press "Create a branch".
-3. **Spec + tasks** – `openspec new change <name>` creates the change folder.
-   `openspec instructions <proposal|specs|tasks> --change <name>` shows what to write;
-   `openspec validate <name>` checks it.
-   Example: `openspec/changes/archive/2026-12-09-motor-keyboard-drive/`.
-4. **Tests + code** – Follow `tasks.md`: write the test first, then the code. Tick tasks when done.
-5. **Review** – Open a PR with `Closes #<issue>`. Tests run on GitHub; one teammate approves.
+3. **Tests + code** – Write the test first, then the code.
+4. **Review** – Open a PR with `Closes #<issue>`. Tests run on GitHub; one teammate approves.
    If `main` has moved on, press "Update branch".
-6. **Finish** – Do the hardware check on the Pi, then "Squash and merge". Afterwards run
-   `openspec archive <name>` on `main` and push it.
+5. **Finish** – Do the hardware check on the Pi, then "Squash and merge".
 
 Spec changes (only files under `openspec/`) need no PR: commit and push them straight to
 `main`. Code changes always go through a PR; never push code straight to `main`.
