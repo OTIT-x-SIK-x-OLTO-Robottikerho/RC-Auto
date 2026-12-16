@@ -17,4 +17,4 @@
 ## 4. Docs and bench
 
 - [x] 4.1 Update `README.md` and `logic/README.md` settings table and mapping notes (R2 gas, L2 brake/reverse, stick steers, axes only). Verify the documented setting names exist in `logic/config.py`.
-- [ ] 4.2 Bench test with wheels lifted: R2 gas, L2 slow and reverse, small and full steer, neither trigger = stop, unplug while R2 is pressed (emergency stop) and while idle. Verify each wheel behaves as the scenarios say.
+- [x] 4.2 Bench test with wheels lifted: R2 gas, L2 slow and reverse, small and full steer, neither trigger = stop, unplug while R2 is pressed (emergency stop) and while idle. Verify each wheel behaves as the scenarios say.
