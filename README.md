@@ -58,14 +58,16 @@ A game controller works too, together with the keyboard:
 
 | Controller | Action |
 |---|---|
-| left stick up / down | forward / backward |
-| left stick left / right | steer (alone: turn on the spot) |
+| hold R2 | needed to drive with the stick; release = stop |
+| left stick up / down | forward / backward (a small push is slow) |
+| left stick left / right | steer, a small push turns a little (alone: turn on the spot) |
+| L2 | slows the car down; fully pressed = stop |
 | button 1 | emergency stop |
 | button 7 | quit |
 
 If the controller disconnects, its inputs are cancelled at once (the car stops unless a key
-drives it) and a message is printed. After it reconnects, release the stick and buttons once to
-drive again.
+drives it) and a message is printed. After it reconnects, release the stick, R2 and buttons once
+to drive again.
 
 **Test with the wheels off the ground first.**
 
@@ -132,7 +134,9 @@ start.
 | `keys` | which key does what | W/S/A/D, Space, Q |
 | `controller_throttle_axis` / `controller_steer_axis` | stick numbers for drive / steer | `1` / `0` |
 | `controller_throttle_up_is_negative` / `controller_steer_right_is_negative` | flip a stick direction if the car drives or steers the wrong way | `True` / `False` |
-| `controller_threshold` | how far the stick must be pushed, between `0` and `1` | `0.5` |
+| `controller_deadzone` / `controller_curve_exponent` | stick part (`0` to `1`) that counts as centred / how soft small pushes are (`1` = linear) | `0.15` / `2.0` |
+| `controller_drive_axis` / `controller_brake_axis` | trigger numbers for R2 / L2 (axes only; check with `jstest`) | `5` / `2` |
+| `controller_trigger_rest` / `controller_trigger_threshold` | what a released trigger reports / how far R2 counts as held | `-1.0` / `0.1` |
 | `controller_buttons` | button numbers for emergency stop and quit | `1`, `7` |
 
 The other settings (`watchdog_time`, `loop_period`, `pwm_frequency`) are safety and timing

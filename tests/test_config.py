@@ -45,15 +45,23 @@ def test_default_controller_mapping() -> None:
     assert config.controller_throttle_up_is_negative
     assert config.controller_steer_axis == 0
     assert not config.controller_steer_right_is_negative
-    assert config.controller_threshold == 0.5
+    assert config.controller_deadzone == 0.15
+    assert config.controller_curve_exponent == 2
+    assert (config.controller_drive_axis, config.controller_brake_axis) == (5, 2)
     assert config.controller_buttons == {"estop": 1, "quit": 7}
 
 
-@pytest.mark.parametrize("value", [0, 1.2])
-def test_bad_threshold_is_refused(monkeypatch: pytest.MonkeyPatch, value: float) -> None:
-    """A stick threshold outside 0 < threshold < 1 stops the program with an error naming it."""
-    monkeypatch.setattr(config, "controller_threshold", value)
-    with pytest.raises(ValueError, match="controller_threshold"):
+@pytest.mark.parametrize("name, value", [
+    ("controller_deadzone", 1),
+    ("controller_deadzone", -0.1),
+    ("controller_curve_exponent", 0),
+    ("controller_trigger_rest", 1),
+    ("controller_trigger_threshold", 1),
+])
+def test_bad_controller_value_is_refused(monkeypatch: pytest.MonkeyPatch, name: str, value: float) -> None:
+    """A bad deadzone, curve or trigger setting stops the program with an error naming it."""
+    monkeypatch.setattr(config, name, value)
+    with pytest.raises(ValueError, match=name):
         config.check_config()
 
 

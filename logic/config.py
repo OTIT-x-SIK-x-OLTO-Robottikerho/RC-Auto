@@ -2,7 +2,7 @@
 
 # Which inputs drive the car. Set one to False to drive with the other only.
 use_keyboard: bool = True
-use_controller: bool = False
+use_controller: bool = True
 
 max_speed: float = 0.4       # top speed of a side, 0..1 of full power
 ramp_time: float = 1.0       # seconds from 0 to max_speed
@@ -31,7 +31,12 @@ controller_throttle_axis: int = 1                # stick axis for forward/backwa
 controller_throttle_up_is_negative: bool = True  # pygame reports stick up as -1
 controller_steer_axis: int = 0                   # stick axis for left/right
 controller_steer_right_is_negative: bool = False # set if this controller reports stick right as -1
-controller_threshold: float = 0.5                # how far (0..1) the stick must be pushed to count
+controller_deadzone: float = 0.15                # stick pushes below this (0..1) count as centred
+controller_curve_exponent: float = 2.0           # 1 = linear, more = finer control near the centre
+controller_drive_axis: int = 5                   # R2 trigger axis; must be held to drive
+controller_brake_axis: int = 2                   # L2 trigger axis; slows the car, fully pressed = stop
+controller_trigger_rest: float = -1.0            # what a released trigger axis reports (-1 on many pads)
+controller_trigger_threshold: float = 0.1        # how far (0..1) R2 must be pressed to count
 controller_buttons: dict[str, int] = {"estop": 1, "quit": 7}  # role -> button number
 
 
@@ -65,8 +70,16 @@ def check_config() -> None:
         if key.lower() in used_keys:
             raise ValueError(f"key {key.lower()!r} is used for two roles")
         used_keys.add(key.lower())
-    if not 0 < controller_threshold < 1:
-        raise ValueError(f"controller_threshold must be above 0 and below 1, got {controller_threshold}")
+    if not 0 <= controller_deadzone < 1:
+        raise ValueError(f"controller_deadzone must be 0 or more and below 1, got {controller_deadzone}")
+    if controller_curve_exponent <= 0:
+        raise ValueError(f"controller_curve_exponent must be above 0, got {controller_curve_exponent}")
+    if not -1 <= controller_trigger_rest < 1:
+        raise ValueError(f"controller_trigger_rest must be -1 or more and below 1, got {controller_trigger_rest}")
+    if not 0 <= controller_trigger_threshold < 1:
+        raise ValueError(
+            f"controller_trigger_threshold must be 0 or more and below 1, got {controller_trigger_threshold}"
+        )
     used_buttons: set[int] = set()
     for button in controller_buttons.values():
         if button in used_buttons:

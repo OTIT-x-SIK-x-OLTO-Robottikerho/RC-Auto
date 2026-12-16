@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from logic import config
-from logic.controller import Controller
-from logic.drive import exit_on_signal, read_inputs, run, stop_if_stalled, watchdog_expired
+from logic.controller import Controller, DriveInput
+from logic.drive import exit_on_signal, key_input, read_inputs, run, stop_if_stalled, watchdog_expired
 from logic.side import Side
 from parts.motor.actuator import make_motor
 from test_controller import FakeJoystick, unplug
@@ -16,7 +16,7 @@ from test_keyboard import KEY_NAMES
 from test_keyboard import fake_pygame as keyboard_pygame
 
 # A script says which keys are held at a given time (None = window closed).
-KeyScript = Callable[[float], set[str] | None]
+KeyScript = Callable[[float], set[str] | DriveInput | None]
 
 
 class FakeCar:
@@ -48,10 +48,13 @@ class FakeCar:
         """Move the fake clock forward without waiting."""
         self.time += seconds
 
-    def keys(self) -> set[str] | None:
-        """Record both motor values, then return the scripted keys for now."""
+    def keys(self) -> DriveInput | None:
+        """Record both motor values, then return the scripted input for now (keys become analog values)."""
         self.history.append((self.time, self.left.motor.value, self.right.motor.value))
-        return self.script(self.time)
+        scripted: set[str] | DriveInput | None = self.script(self.time)
+        if isinstance(scripted, set):
+            return key_input(scripted)
+        return scripted
 
     def values_at(self, time: float) -> tuple[float, float]:
         """Return the first recorded (left, right) values at or after the given time.
@@ -209,7 +212,7 @@ def drive_with_controller(keys: KeyScript, stick: FakeJoystick | None,
     """
     controller: Controller = Controller(controller_pygame(stick))
 
-    def script(time: float) -> set[str] | None:
+    def script(time: float) -> DriveInput | None:
         """Move the stick, unplug it when due, and read both inputs as main() does."""
         events: list[SimpleNamespace] = []
         if stick is not None:
@@ -224,8 +227,8 @@ def drive_with_controller(keys: KeyScript, stick: FakeJoystick | None,
 
 
 def stick_forward_left(time: float) -> dict[int, float]:
-    """Stick released for the first 0.1 s (to arm the controller), then forward and left."""
-    return {} if time < 0.1 else {1: -1.0, 0: -1.0}
+    """Stick released for the first 0.1 s (to arm the controller), then forward and left with R2 held."""
+    return {} if time < 0.1 else {1: -1.0, 0: -1.0, 5: 1.0}
 
 
 def test_controller_disconnect_stops_within_one_loop() -> None:
@@ -270,3 +273,49 @@ def test_keyboard_off_still_stops_on_estop_key(monkeypatch: pytest.MonkeyPatch) 
     fake: FakeCar = drive_with_controller(steps((1, set()), (3, {"space"})), FakeJoystick(), stick_forward_left, 99)
     assert fake.values_at(0.9) != (0, 0)
     assert fake.values_at(1.1) == (0, 0)
+
+
+def test_keyboard_drives_without_r2() -> None:
+    """The keyboard needs no R2 (the stick is only armed, not pushed)."""
+    fake: FakeCar = drive_with_controller(steps((3, {"w"})), FakeJoystick(), lambda time: {}, 99)
+    assert fake.values_at(2) == pytest.approx((0.4, 0.4))
+
+
+def test_small_steer_curves_a_little() -> None:
+    """Stick forward and a little left curves less than full left."""
+    def stick(time: float) -> dict[int, float]:
+        """Armed first, then forward with the steer stick a bit left."""
+        return {} if time < 0.1 else {1: -1.0, 0: -0.4, 5: 1.0}
+
+    fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick, 99)
+    left: float
+    right: float
+    left, right = fake.values_at(2)
+    assert 0.4 / 3 < left < right == pytest.approx(0.4)
+
+
+def test_keyboard_and_stick_same_way_are_limited() -> None:
+    """Left key plus stick left steers as hard as one of them, not more."""
+    fake: FakeCar = drive_with_controller(steps((3, {"w", "a"})), FakeJoystick(), stick_forward_left, 99)
+    assert fake.values_at(2) == pytest.approx((0.4 / 3, 0.4))
+
+
+def test_l2_halves_the_speed() -> None:
+    """L2 pressed halfway halves the stick's speed."""
+    def stick(time: float) -> dict[int, float]:
+        """Armed first, then forward with R2 held and L2 halfway."""
+        return {} if time < 0.1 else {1: -1.0, 5: 1.0, 2: 0.0}
+
+    fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick, 99)
+    assert fake.values_at(2) == pytest.approx((0.2, 0.2))
+
+
+def test_r2_released_stops() -> None:
+    """Letting go of R2 with the stick still forward stops the car."""
+    def stick(time: float) -> dict[int, float]:
+        """Forward; R2 held until 1 s."""
+        return {} if time < 0.1 else {1: -1.0, 5: 1.0 if time < 1 else -1.0}
+
+    fake: FakeCar = drive_with_controller(steps((3, set())), FakeJoystick(), stick, 99)
+    assert fake.values_at(0.9)[0] > 0
+    assert fake.values_at(1 + 2 * config.loop_period) == (0, 0)

@@ -1,47 +1,81 @@
-"""Game controller input: maps the stick and buttons to the keyboard's roles. Used by logic/drive.py."""
+"""Game controller input: analog stick, R2/L2 triggers and buttons as drive values. Used by logic/drive.py."""
+import math
 import sys
 from types import ModuleType
-from typing import Any
+from typing import Any, NamedTuple
 
 from logic import config
 
 
-def held_roles(joystick: Any) -> set[str]:
-    """Return the key names of the roles the controller holds right now.
+class DriveInput(NamedTuple):
+    """What one input source asks of the car this tick.
 
-    A stick direction counts when the stick is pushed further than config.controller_threshold.
-    Roles are given as their keyboard key names (config.keys), so the drive loop treats them
-    like held keys.
+    Attributes:
+        throttle (float): -1..1, negative = backward.
+        steer (float): -1..1, negative = left.
+        keys (set[str]): Key names of the held emergency-stop and quit roles.
+        active (bool): True if anything at all is held (also keys that give no throttle or steer).
+    """
+
+    throttle: float
+    steer: float
+    keys: set[str]
+    active: bool
+
+
+def shape_stick(value: float) -> float:
+    """Return the stick position with the deadzone removed and the curve applied, -1..1.
+
+    Inside config.controller_deadzone it is 0; the deadzone edge gives 0 and a full push gives 1.
+    """
+    size: float = abs(value)
+    if size <= config.controller_deadzone:
+        return 0.0
+    scaled: float = min(1.0, (size - config.controller_deadzone) / (1 - config.controller_deadzone))
+    return math.copysign(scaled ** config.controller_curve_exponent, value)
+
+
+def read_trigger(joystick: Any, axis: int) -> float:
+    """Return how far a trigger is pressed, 0..1, from its rest value to fully pressed (1)."""
+    pressed: float = (joystick.get_axis(axis) - config.controller_trigger_rest) / (1 - config.controller_trigger_rest)
+    return min(1.0, max(0.0, pressed))
+
+
+def read_pad(joystick: Any) -> DriveInput:
+    """Return what the controller asks for right now.
+
+    The stick gives throttle and steer only while R2 is held; L2 scales them down, fully pressed
+    gives 0. The emergency-stop and quit buttons count with or without R2 and are given as their
+    keyboard key names (config.keys).
 
     Args:
         joystick: An open pygame Joystick, or a stand-in in tests.
 
     Returns:
-        The held key names; empty if nothing is pushed or pressed.
+        The input; all zero and not active if nothing is pushed or pressed.
 
     Raises:
         pygame.error: A configured axis or button does not exist on this controller.
     """
-    threshold: float = config.controller_threshold
-    throttle: float = joystick.get_axis(config.controller_throttle_axis)
+    throttle: float = shape_stick(joystick.get_axis(config.controller_throttle_axis))
     if config.controller_throttle_up_is_negative:
         throttle = -throttle
-    steer: float = joystick.get_axis(config.controller_steer_axis)
+    steer: float = shape_stick(joystick.get_axis(config.controller_steer_axis))
     if config.controller_steer_right_is_negative:
         steer = -steer
-    held: set[str] = set()
-    if throttle > threshold:
-        held.add(config.keys["forward"])
-    if throttle < -threshold:
-        held.add(config.keys["backward"])
-    if steer > threshold:
-        held.add(config.keys["right"])
-    if steer < -threshold:
-        held.add(config.keys["left"])
+    drive_held: bool = read_trigger(joystick, config.controller_drive_axis) > config.controller_trigger_threshold
+    slow_down: float = 1 - read_trigger(joystick, config.controller_brake_axis)
+    keys: set[str] = set()
     for role, button in config.controller_buttons.items():
         if joystick.get_button(button):
-            held.add(config.keys[role])
-    return held
+            keys.add(config.keys[role])
+    active: bool = drive_held or throttle != 0 or steer != 0 or bool(keys)
+    if not drive_held:
+        return DriveInput(0.0, 0.0, keys, active)
+    return DriveInput(throttle * slow_down, steer * slow_down, keys, active)
+
+
+NO_INPUT: DriveInput = DriveInput(0.0, 0.0, set(), False)
 
 
 class Controller:
@@ -49,7 +83,7 @@ class Controller:
 
     Call read() once per loop tick. It checks the connection every time and never uses the last
     values of a lost controller. After it (re)connects, its inputs are ignored until all of them
-    are released once, so a stuck stick cannot jump-start the car. Messages go to stderr once per
+    (stick, R2 and buttons) are released once, so a stuck stick cannot jump-start the car. Messages go to stderr once per
     event, not every tick.
 
     Attributes:
@@ -91,8 +125,8 @@ class Controller:
         self.connected = False
         self.armed = False
 
-    def read(self, events: list[Any]) -> set[str]:
-        """Check the connection, then return the key names of the roles the controller holds.
+    def read(self, events: list[Any]) -> DriveInput:
+        """Check the connection, then return what the controller asks for.
 
         Uses both the plug events and the controller count, because an event can be missed.
 
@@ -100,7 +134,7 @@ class Controller:
             events: This tick's pygame events (from the one pygame.event.get() call); others are ignored.
 
         Returns:
-            The held key names, or an empty set if no controller is connected or it is not armed yet.
+            The controller input; all zero and not active if none is connected or it is not armed yet.
 
         Raises:
             pygame.error: A configured axis or button does not exist on this controller.
@@ -115,9 +149,9 @@ class Controller:
         if self.connected and self.pygame.joystick.get_count() == 0:
             self.disconnect()
         if not self.connected:
-            return set()
-        held: set[str] = held_roles(self.joystick)
+            return NO_INPUT
+        pad: DriveInput = read_pad(self.joystick)
         if not self.armed:
-            self.armed = not held
-            return set()
-        return held
+            self.armed = not pad.active
+            return NO_INPUT
+        return pad
