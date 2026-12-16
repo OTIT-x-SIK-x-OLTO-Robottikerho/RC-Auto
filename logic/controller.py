@@ -27,6 +27,12 @@ def shape_stick(value: float) -> float:
     """Return the stick position with the deadzone removed and the curve applied, -1..1.
 
     Inside config.controller_deadzone it is 0; the deadzone edge gives 0 and a full push gives 1.
+
+    Args:
+        value: Raw axis position, -1..1.
+
+    Returns:
+        The shaped position, -1..1; 0 inside the deadzone.
     """
     size: float = abs(value)
     if size <= config.controller_deadzone:
