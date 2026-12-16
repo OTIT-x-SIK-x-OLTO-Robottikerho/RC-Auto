@@ -78,7 +78,6 @@ buttons once to drive again.
 
 **Test with the wheels off the ground first.**
 
-![RC car driving](gif/demo.gif)
 
 ### Start it over SSH (controller on the Pi)
 
